@@ -1,0 +1,2726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Swiggy prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            sw: {
+              orange: '#FC8019',
+              orangeDeep: '#FF5200',
+              yellow: '#F3C334',
+              green: '#1BA672',
+              charcoal: '#282C3F',
+              muted: '#686B78',
+              lightBg: '#FFFFFF',
+              lightDivider: '#F2F2F3',
+              border: '#E9E9EB',
+              darkBg: '#121212',
+              darkCard: '#1A1A1A',
+              darkBorder: '#2C2C2E',
+              nonveg: '#E43B4F',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+      background: #ECEEF1;
+    }
+    .dark body {
+      background: #080808;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .swiggy-shadow { box-shadow: 0 2px 12px rgba(40, 44, 63, 0.08); }
+    .dark .swiggy-shadow { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45); }
+    .bottom-bar-shadow { box-shadow: 0 -2px 14px rgba(40, 44, 63, 0.09); }
+    .dark .bottom-bar-shadow { box-shadow: 0 -2px 14px rgba(0, 0, 0, 0.6); }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .animate-slide-up { animation: slideUp 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .pulse-live { animation: pulseDot 1.6s ease-in-out infinite; }
+    /* Veg / Non-veg authentic Indian FSSAI symbols */
+    .veg-icon {
+      width: 14px; height: 14px; border: 1.5px solid #1BA672; border-radius: 3px;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .veg-icon::after {
+      content: ''; width: 7px; height: 7px; background: #1BA672; border-radius: 50%;
+    }
+    .nonveg-icon {
+      width: 14px; height: 14px; border: 1.5px solid #E43B4F; border-radius: 3px;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .nonveg-icon::after {
+      content: ''; width: 0; height: 0;
+      border-left: 4px solid transparent; border-right: 4px solid transparent;
+      border-bottom: 7px solid #E43B4F;
+    }
+    .phone-frame {
+      min-height: 100vh;
+    }
+    @media (min-width: 640px) {
+      .phone-frame {
+        min-height: 812px;
+        max-height: 880px;
+        height: 92vh;
+        border-radius: 38px;
+        border: 8px solid #1F242D;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.25);
+        overflow: hidden;
+      }
+      .dark .phone-frame {
+        border-color: #2A2A2D;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+      }
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center sm:py-5 transition-colors duration-200">
+
+  <!-- Desktop Phone Frame / Full-Bleed Mobile Container -->
+  <div class="phone-frame relative w-full sm:w-[412px] bg-sw-lightBg dark:bg-sw-darkBg text-sw-charcoal dark:text-sw-border flex flex-col">
+
+    <!-- ==================== AUTHENTIC SWIGGY TOP HEADER ==================== -->
+    <header class="sticky top-0 z-30 bg-white dark:bg-sw-darkBg border-b border-sw-border dark:border-sw-darkBorder px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Left: S-Pin Orange Squircle + Location -->
+        <button onclick="showToast('Campus location pinned: Anna University, Chennai')" class="flex items-center gap-2 min-w-0 text-left">
+          <div class="w-8 h-8 rounded-[10px] bg-gradient-to-br from-[#FF5200] to-[#FC8019] flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C7.86 2 4.5 5.36 4.5 9.5c0 4.86 6.13 11.4 6.99 12.29.28.29.74.29 1.02 0C13.37 20.9 19.5 14.36 19.5 9.5 19.5 5.36 16.14 2 12 2zm.42 12.02c-1.45 0-2.66-.59-3.21-1.6l1.39-.76c.36.61.96.95 1.82.95.88 0 1.38-.36 1.38-.88 0-.5-.39-.76-1.56-1.01-1.66-.35-2.74-.92-2.74-2.34 0-1.35 1.13-2.29 2.75-2.29 1.29 0 2.34.51 2.9 1.42l-1.36.79c-.31-.51-.84-.8-1.54-.8-.74 0-1.19.34-1.19.8 0 .48.36.71 1.49.95 1.72.37 2.81.95 2.81 2.39 0 1.44-1.16 2.38-2.94 2.38z"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1">
+              <span class="text-[14px] font-extrabold tracking-tight text-sw-charcoal dark:text-white truncate">Hostel Block B</span>
+              <svg class="w-3.5 h-3.5 text-sw-charcoal dark:text-zinc-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </div>
+            <p class="text-[11px] font-medium text-sw-muted dark:text-zinc-400 truncate">Anna University, Chennai</p>
+          </div>
+        </button>
+
+        <!-- Right: Pass Pill, Theme Toggle, Profile -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openSupportModal('care')" class="px-2 py-1 rounded-full text-[10px] font-extrabold tracking-wide uppercase border transition flex items-center gap-1 bg-emerald-50 dark:bg-emerald-500/15 text-sw-green border-sw-green/35" title="24/7 Customer Care">
+            <span class="w-1.5 h-1.5 rounded-full bg-sw-green pulse-live"></span>
+            <span>24/7</span>
+          </button>
+
+          <button id="header-pass-pill" onclick="toggleMealPass()" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold tracking-wide uppercase border transition flex items-center gap-1 bg-orange-50 dark:bg-orange-500/10 text-sw-orange border-sw-orange/30">
+            <span>PASS</span>
+            <span id="header-pass-dot" class="w-1.5 h-1.5 rounded-full bg-sw-muted/40"></span>
+          </button>
+
+          <button onclick="toggleTheme()" class="w-8 h-8 rounded-full bg-sw-lightDivider dark:bg-sw-darkCard flex items-center justify-center text-sw-charcoal dark:text-zinc-200 border border-sw-border dark:border-sw-darkBorder" aria-label="Toggle Dark Mode">
+            <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            <svg class="w-4 h-4 hidden dark:block text-sw-yellow" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          </button>
+
+          <button id="header-wallet-pill" onclick="openAccountModal()" class="px-2 py-1 rounded-full text-[10px] font-extrabold bg-sw-lightDivider dark:bg-sw-darkCard text-sw-charcoal dark:text-zinc-200 border border-sw-border dark:border-sw-darkBorder" title="Account, Instamart & Orders">
+            Orders
+          </button>
+        </div>
+      </div>
+
+      <!-- Sticky Swiggy Search Bar -->
+      <div class="mt-2.5 flex items-center gap-2 bg-sw-lightDivider dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder rounded-xl px-3 py-2">
+        <svg class="w-4 h-4 text-sw-muted dark:text-zinc-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>
+        <input id="global-search" type="text" placeholder="Search for 'Dosa', 'Biryani', or '₹120 Meals'..." onkeydown="if(event.key==='Enter') handleSearch()" class="w-full bg-transparent text-[13px] font-medium text-sw-charcoal dark:text-white placeholder-sw-muted dark:placeholder-zinc-500 focus:outline-none" />
+        <button onclick="switchTab('aihelp')" class="text-sw-orange shrink-0" title="Ask BudgetAI">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 14a3 3 0 003-3V6a3 3 0 00-6 0v5a3 3 0 003 3zm5-3a1 1 0 10-2 0 3 3 0 01-6 0 1 1 0 10-2 0 5 5 0 004 4.9V19H9a1 1 0 100 2h6a1 1 0 100-2h-2v-3.1A5 5 0 0017 11z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== SCROLLABLE MAIN CONTENT ==================== -->
+    <main id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar pb-24 bg-sw-lightBg dark:bg-sw-darkBg">
+
+      <!-- ================================================================ -->
+      <!-- TAB 1: HOME (CAMPUSDROP + TIE-UPS)                               -->
+      <!-- ================================================================ -->
+      <section id="tab-home" class="px-4 py-4 space-y-4">
+        <!-- Normal User Christmas Festival Offer Banner (Home Only) -->
+        <div id="home-festival-banner" class="p-3 rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-emerald-700 text-white flex items-center justify-between gap-2 swiggy-shadow">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-2xl shrink-0">🎄</span>
+            <div class="min-w-0">
+              <div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-200">Christmas Festival Offer</div>
+              <div class="text-[12px] font-extrabold truncate">Use <span class="underline">XMAS40</span> • Flat ₹40 OFF (Min ₹199)</div>
+            </div>
+          </div>
+          <button onclick="applyNormalFestivalCoupon('XMAS40', 40)" id="home-coupon-btn" class="px-3 py-1.5 rounded-xl bg-white text-red-600 text-[10px] font-extrabold shrink-0 active:scale-95 transition">
+            Apply
+          </button>
+        </div>
+
+        <!-- ==================== DEDICATED STUDENT BUTTON ==================== -->
+        <button onclick="openStudentPage()" class="w-full p-3.5 rounded-2xl bg-white dark:bg-sw-darkCard border border-sw-orange/35 hover:border-sw-orange flex items-center justify-between gap-3 swiggy-shadow active:scale-[0.98] transition text-left">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FF5200] to-[#FC8019] text-white flex items-center justify-center text-xl shrink-0 shadow-sm">
+              🎓
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[14px] font-extrabold text-sw-charcoal dark:text-white">Student Hub</span>
+                <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-orange-50 dark:bg-orange-500/15 text-sw-orange">New</span>
+              </div>
+              <p class="text-[11px] font-medium text-sw-muted dark:text-zinc-400 truncate">Wallet • Breakfast, Lunch, Dinner, Snacks • Expense Tracker</p>
+            </div>
+          </div>
+          <div class="w-8 h-8 rounded-full bg-orange-50 dark:bg-orange-500/15 text-sw-orange flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </div>
+        </button>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-[13px] font-extrabold text-sw-charcoal dark:text-white">What's on your campus mind?</h3>
+            <span class="text-[10px] font-bold text-sw-orange">Ad-Free Feed</span>
+          </div>
+          <div id="category-lane" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[14px] font-extrabold text-sw-charcoal dark:text-white">Live Hostel Batch Drops</h3>
+            <span class="text-[10px] font-bold text-sw-green">Batching Saves ₹40</span>
+          </div>
+          <div id="drops-container" class="space-y-3"></div>
+        </div>
+
+        <div class="space-y-2.5">
+          <h3 class="text-[14px] font-extrabold text-sw-charcoal dark:text-white">Campus Tie-Up Offers</h3>
+          <div id="tieup-restaurants" class="space-y-3"></div>
+        </div>
+
+        <!-- Instamart Quick Campus Essentials -->
+        <div class="bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder rounded-2xl p-3.5 space-y-2.5 swiggy-shadow">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-500/15 text-sw-green">Instamart • 10 Mins</span>
+              <h3 class="text-[13px] font-extrabold text-sw-charcoal dark:text-white mt-0.5">Hostel Midnight Essentials</h3>
+            </div>
+            <button onclick="openAccountModal()" class="text-[10px] font-extrabold text-sw-orange underline">Orders</button>
+          </div>
+          <div id="instamart-lane" class="grid grid-cols-3 gap-2"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- TAB: DEDICATED STUDENT HUB PAGE (SINGLE SOURCE OF TRUTH)         -->
+      <!-- ================================================================ -->
+      <section id="tab-student" class="hidden px-4 py-4 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="switchTab('home')" class="flex items-center gap-1.5 text-[12px] font-extrabold text-sw-charcoal dark:text-white bg-sw-lightDivider dark:bg-sw-darkCard px-3 py-1.5 rounded-xl border border-sw-border dark:border-sw-darkBorder active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            <span>Back</span>
+          </button>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-50 dark:bg-orange-500/15 text-sw-orange">Student Hub</span>
+        </div>
+
+        <!-- Festive Christmas Coupon Top Banner -->
+        <div id="festival-top-banner" class="p-3 rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-emerald-700 text-white flex items-center justify-between gap-2 swiggy-shadow">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-2xl shrink-0">🎄</span>
+            <div class="min-w-0">
+              <div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-200">Christmas Student Special</div>
+              <div class="text-[12px] font-extrabold truncate">Use <span class="underline">XMAS100</span> • Flat ₹100 OFF</div>
+            </div>
+          </div>
+          <button onclick="applyFestivalCoupon('XMAS100', 100)" id="top-coupon-btn" class="px-3 py-1.5 rounded-xl bg-white text-red-600 text-[10px] font-extrabold shrink-0 active:scale-95 transition">
+            Apply
+          </button>
+        </div>
+
+        <!-- Student Meal Pass -->
+        <div class="p-3.5 rounded-2xl bg-gradient-to-r from-[#FF5200] to-[#FC8019] text-white flex items-center justify-between gap-3 swiggy-shadow">
+          <div>
+            <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-90">Student Meal Pass • ₹1,999/mo</div>
+            <div id="pass-banner-status" class="text-[14px] font-extrabold mt-0.5">₹0 Delivery (1–5 km) • Locked</div>
+          </div>
+          <button id="pass-toggle-btn" onclick="toggleMealPass()" class="px-3 py-1.5 rounded-xl bg-white text-sw-orange text-[11px] font-extrabold shrink-0 active:scale-95 transition">
+            Activate
+          </button>
+        </div>
+
+        <!-- Student Wallet -->
+        <div class="p-4 rounded-2xl bg-gradient-to-r from-sw-charcoal to-zinc-800 text-white flex items-center justify-between gap-2 swiggy-shadow">
+          <div>
+            <div class="text-[10px] font-semibold opacity-80">Student Wallet Balance</div>
+            <div id="student-wallet-balance" class="text-[22px] font-extrabold tracking-tight leading-tight">₹640</div>
+            <div class="text-[10px] font-bold text-sw-yellow mt-0.5">UPI Auto-Reload • Zero Fee</div>
+          </div>
+          <button onclick="topUpStudentWallet(200)" class="px-3.5 py-2 rounded-xl bg-sw-orange hover:bg-sw-orangeDeep text-white text-[11px] font-extrabold shrink-0 active:scale-95 transition">
+            + ₹200 Top Up
+          </button>
+        </div>
+
+        <!-- Swiggy Student Rewards -->
+        <div class="p-3.5 rounded-2xl bg-gradient-to-r from-[#FF5200] to-[#FC8019] text-white space-y-2.5 swiggy-shadow">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-sw-yellow">Swiggy Student Rewards</div>
+              <div id="student-dinecash-balance" class="text-[18px] font-extrabold leading-tight mt-0.5">DineCash: ₹240</div>
+              <div class="text-[10px] font-medium opacity-90">Swiggy One Lite • Campus Verified</div>
+            </div>
+            <button onclick="applyDineCashBonus()" class="px-3 py-1.5 rounded-xl bg-white text-sw-orange text-[11px] font-extrabold shrink-0 active:scale-95 transition">
+              +₹50 Reward
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-[10px] font-bold text-center">
+            <div class="bg-white/15 backdrop-blur-sm rounded-xl py-1.5 px-1">Extra 10% Dineout</div>
+            <div class="bg-white/15 backdrop-blur-sm rounded-xl py-1.5 px-1">₹0 Drop Fee</div>
+            <div class="bg-white/15 backdrop-blur-sm rounded-xl py-1.5 px-1">Free Delivery</div>
+          </div>
+        </div>
+
+        <!-- Festival Coupons Button -->
+        <button onclick="openFestivalCouponModal()" class="w-full p-3 rounded-2xl bg-gradient-to-r from-red-600 to-emerald-700 text-white flex items-center justify-between gap-2 swiggy-shadow active:scale-[0.98] transition text-left">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xl">🎁</span>
+            <div>
+              <div class="text-[12px] font-extrabold">Festival Coupons • Christmas</div>
+              <div class="text-[10px] opacity-90">Tap to claim XMAS100 (₹100 OFF for students)</div>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-white text-red-600 text-[10px] font-extrabold shrink-0">View</span>
+        </button>
+
+        <!-- Hostel Group Order -->
+        <div class="bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder rounded-2xl p-3.5 space-y-2.5 swiggy-shadow">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-orange-50 dark:bg-orange-500/15 text-sw-orange">Hostel Group Cart</span>
+              <h3 class="text-[13px] font-extrabold text-sw-charcoal dark:text-white mt-0.5">Group Order • Room B-204</h3>
+            </div>
+            <span id="group-order-code" class="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-sw-lightDivider dark:bg-sw-darkBg text-sw-charcoal dark:text-zinc-200 border border-sw-border dark:border-sw-darkBorder">GRP-4821</span>
+          </div>
+          <div class="flex items-center justify-between text-[11px] bg-sw-lightDivider dark:bg-sw-darkBg rounded-xl px-3 py-2">
+            <span class="font-bold text-sw-charcoal dark:text-zinc-200">👥 <span id="group-order-members">3</span> roommates joined</span>
+            <span class="font-extrabold text-sw-green">₹0 Delivery Fee</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="addToGroupOrder()" class="py-2 rounded-xl bg-sw-orange hover:bg-sw-orangeDeep text-white text-[11px] font-extrabold active:scale-95 transition">
+              + Add to Group Cart
+            </button>
+            <button onclick="shareGroupOrderLink()" class="py-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-sw-green border border-sw-green/35 text-[11px] font-extrabold active:scale-95 transition">
+              Invite Friends
+            </button>
+          </div>
+        </div>
+
+        <!-- Breakfast, Lunch, Dinner, Snacks Quick Grid -->
+        <div class="bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder rounded-2xl p-3.5 space-y-2.5 swiggy-shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-[13px] font-extrabold text-sw-charcoal dark:text-white">Quick Meal Slots</span>
+            <span class="text-[10px] font-semibold text-sw-muted dark:text-zinc-400">Tap to order</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <button onclick="openMealSlotPage('Breakfast')" class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200/70 dark:border-amber-500/25 flex flex-col items-center gap-0.5 active:scale-95 transition">
+              <span class="text-xl">🌅</span>
+              <span class="text-[10px] font-extrabold text-sw-charcoal dark:text-white">Breakfast</span>
+            </button>
+            <button onclick="openMealSlotPage('Lunch')" class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/25 flex flex-col items-center gap-0.5 active:scale-95 transition">
+              <span class="text-xl">🍱</span>
+              <span class="text-[10px] font-extrabold text-sw-charcoal dark:text-white">Lunch</span>
+            </button>
+            <button onclick="openMealSlotPage('Dinner')" class="p-2.5 rounded-xl bg-orange-50 dark:bg-orange-500/10 border border-sw-orange/25 flex flex-col items-center gap-0.5 active:scale-95 transition">
+              <span class="text-xl">🌙</span>
+              <span class="text-[10px] font-extrabold text-sw-charcoal dark:text-white">Dinner</span>
+            </button>
+            <button onclick="openMealSlotPage('Snacks')" class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200/70 dark:border-rose-500/25 flex flex-col items-center gap-0.5 active:scale-95 transition">
+              <span class="text-xl">☕</span>
+              <span class="text-[10px] font-extrabold text-sw-charcoal dark:text-white">Snacks</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Weekly / Monthly Food Expense Tracker -->
+        <div class="bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder rounded-2xl p-3.5 space-y-2.5 swiggy-shadow">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[13px] font-extrabold text-sw-charcoal dark:text-white">Food Expense Tracker</div>
+              <div id="expense-subtitle" class="text-[10px] text-sw-muted dark:text-zinc-400">This week's spend vs ₹1,200 budget</div>
+            </div>
+            <div class="flex p-0.5 rounded-lg bg-sw-lightDivider dark:bg-sw-darkBg border border-sw-border dark:border-sw-darkBorder">
+              <button id="exp-tab-week" onclick="setExpensePeriod('week')" class="px-2.5 py-1 rounded-md text-[10px] font-extrabold bg-white dark:bg-sw-darkCard text-sw-orange shadow-sm transition">Week</button>
+              <button id="exp-tab-month" onclick="setExpensePeriod('month')" class="px-2.5 py-1 rounded-md text-[10px] font-bold text-sw-muted dark:text-zinc-400 transition">Month</button>
+            </div>
+          </div>
+
+          <div class="flex items-end justify-between">
+            <div>
+              <span id="expense-total-spent" class="text-[18px] font-extrabold text-sw-charcoal dark:text-white">₹890</span>
+              <span id="expense-budget-cap" class="text-[11px] font-semibold text-sw-muted dark:text-zinc-400"> / ₹1,200</span>
+            </div>
+            <span id="expense-remaining-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-sw-green">₹310 left</span>
+          </div>
+
+          <div class="w-full h-2 rounded-full bg-sw-lightDivider dark:bg-sw-darkBg overflow-hidden">
+            <div id="expense-progress-bar" class="h-full rounded-full bg-gradient-to-r from-[#FC8019] to-[#FF5200] transition-all duration-300" style="width: 74%"></div>
+          </div>
+
+          <div id="expense-breakdown-bars" class="grid grid-cols-2 gap-x-3 gap-y-2 pt-1 text-[10px]"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- DEDICATED MEAL-SLOT MENU PAGE (BREAKFAST / LUNCH / DINNER / SNACKS) -->
+      <!-- ================================================================ -->
+      <section id="tab-mealslot" class="hidden px-4 py-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="switchTab('student')" class="flex items-center gap-1.5 text-[12px] font-extrabold text-sw-charcoal dark:text-white bg-sw-lightDivider dark:bg-sw-darkCard px-3 py-1.5 rounded-xl border border-sw-border dark:border-sw-darkBorder active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            <span>Student Hub</span>
+          </button>
+          <span id="mealslot-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-orange-50 dark:bg-orange-500/15 text-sw-orange">🌅 Breakfast Menu</span>
+        </div>
+
+        <div class="bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder rounded-2xl p-3.5 swiggy-shadow flex items-center justify-between gap-3">
+          <div>
+            <h3 id="mealslot-title" class="text-[16px] font-extrabold text-sw-charcoal dark:text-white">Breakfast Specials</h3>
+            <p id="mealslot-subtitle" class="text-[11px] text-sw-muted dark:text-zinc-400">Select items to add to cart &amp; auto-track Breakfast spend</p>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[9px] font-bold uppercase text-sw-muted dark:text-zinc-400">Slot Spend</div>
+            <div id="mealslot-spend" class="text-[13px] font-extrabold text-sw-orange">₹185</div>
+          </div>
+        </div>
+
+        <!-- Slot Switcher Pills -->
+        <div class="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-sw-lightDivider dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder">
+          <button id="slot-pill-Breakfast" onclick="openMealSlotPage('Breakfast')" class="py-1.5 rounded-lg text-[10px] font-extrabold bg-sw-orange text-white transition">Breakfast</button>
+          <button id="slot-pill-Lunch" onclick="openMealSlotPage('Lunch')" class="py-1.5 rounded-lg text-[10px] font-bold text-sw-muted dark:text-zinc-400 transition">Lunch</button>
+          <button id="slot-pill-Dinner" onclick="openMealSlotPage('Dinner')" class="py-1.5 rounded-lg text-[10px] font-bold text-sw-muted dark:text-zinc-400 transition">Dinner</button>
+          <button id="slot-pill-Snacks" onclick="openMealSlotPage('Snacks')" class="py-1.5 rounded-lg text-[10px] font-bold text-sw-muted dark:text-zinc-400 transition">Snacks</button>
+        </div>
+
+        <!-- Veg / Non-Veg Filter -->
+        <div class="flex gap-2 overflow-x-auto no-scrollbar">
+          <button id="msf-all" onclick="filterMealSlotMenu('all')" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-sw-charcoal text-white dark:bg-white dark:text-sw-charcoal flex items-center gap-1.5 shrink-0">All Items</button>
+          <button id="msf-veg" onclick="filterMealSlotMenu('veg')" class="px-3 py-1.5 rounded-full text-[11px] font-bold border border-sw-border dark:border-sw-darkBorder flex items-center gap-1.5 shrink-0"><span class="veg-icon"></span> Pure Veg</button>
+          <button id="msf-nonveg" onclick="filterMealSlotMenu('nonveg')" class="px-3 py-1.5 rounded-full text-[11px] font-bold border border-sw-border dark:border-sw-darkBorder flex items-center gap-1.5 shrink-0"><span class="nonveg-icon"></span> Non-Veg</button>
+        </div>
+
+        <div id="mealslot-menu-list" class="divide-y divide-sw-border dark:divide-sw-darkBorder"></div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- TAB 2: MENU & ZERO-WASTE CUSTOMIZER                              -->
+      <!-- ================================================================ -->
+      <section id="tab-menu" class="hidden px-4 py-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-[15px] font-extrabold text-sw-charcoal dark:text-white">Clutter-Free Campus Menu</h3>
+            <p class="text-[11px] text-sw-muted dark:text-zinc-400">Zero-waste sides • Custom oil/salt/spice • Parcel choice</p>
+          </div>
+        </div>
+        <div class="flex gap-2 overflow-x-auto no-scrollbar">
+          <button id="mf-all" onclick="filterMenu('all')" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-sw-charcoal text-white dark:bg-white dark:text-sw-charcoal flex items-center gap-1.5 shrink-0">All Items</button>
+          <button id="mf-veg" onclick="filterMenu('veg')" class="px-3 py-1.5 rounded-full text-[11px] font-bold border border-sw-border dark:border-sw-darkBorder flex items-center gap-1.5 shrink-0"><span class="veg-icon"></span> Pure Veg</button>
+          <button id="mf-nonveg" onclick="filterMenu('nonveg')" class="px-3 py-1.5 rounded-full text-[11px] font-bold border border-sw-border dark:border-sw-darkBorder flex items-center gap-1.5 shrink-0"><span class="nonveg-icon"></span> Non-Veg</button>
+        </div>
+        <div id="menu-list" class="divide-y divide-sw-border dark:divide-sw-darkBorder"></div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- TAB 3: SPLIT & DINE (SQUAD BUILDER + 3-MODE SPLITTER)            -->
+      <!-- ================================================================ -->
+      <section id="tab-splitdine" class="hidden px-4 py-4 space-y-3.5">
+        <div class="bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder rounded-2xl p-3.5 space-y-2.5 swiggy-shadow">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase text-sw-orange">Live Squad Builder</span>
+              <h3 class="text-[14px] font-extrabold text-sw-charcoal dark:text-white">Dineout Crew &amp; Budgets</h3>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] text-sw-muted dark:text-zinc-400">Combined Pool</div>
+              <div id="squad-total-budget" class="text-[15px] font-extrabold text-sw-orange">₹560</div>
+            </div>
+          </div>
+          <div id="friends-list" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder rounded-2xl p-3.5 space-y-2.5 swiggy-shadow">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase text-sw-green">Smart Venue Matchmaker</span>
+              <h3 id="active-venue-label" class="text-[14px] font-extrabold text-sw-charcoal dark:text-white">Adyar Ananda &amp; Bistro</h3>
+            </div>
+            <span id="venue-diet-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-sw-green">Veg-Friendly</span>
+          </div>
+          <div id="venues-list" class="space-y-2"></div>
+          <button onclick="findBestDineoutMatch()" class="w-full py-2 rounded-xl bg-sw-orange text-white text-[12px] font-extrabold">Auto-Pick Best Dineout Match</button>
+        </div>
+
+        <div class="bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder rounded-2xl p-3.5 space-y-2.5 swiggy-shadow">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[13px] font-extrabold text-sw-charcoal dark:text-white">3-Mode Bill Splitter</h3>
+          </div>
+          <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg">
+            <button id="sm-equal" onclick="setSplitMode('equal')" class="py-1.5 rounded-lg text-[11px] font-extrabold bg-white dark:bg-sw-darkCard text-sw-orange shadow-sm transition">Equal</button>
+            <button id="sm-item" onclick="setSplitMode('item')" class="py-1.5 rounded-lg text-[11px] font-bold text-sw-muted dark:text-zinc-400 transition">Item-Wise</button>
+            <button id="sm-custom" onclick="setSplitMode('custom')" class="py-1.5 rounded-lg text-[11px] font-bold text-sw-muted dark:text-zinc-400 transition">Custom %</button>
+          </div>
+          <div id="split-mode-panel" class="space-y-2 text-[12px]"></div>
+        </div>
+
+        <div class="bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder rounded-2xl p-3.5 space-y-2.5 swiggy-shadow">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[13px] font-extrabold text-sw-charcoal dark:text-white">Dineout Savings &amp; UPI Tracker</h3>
+            <span id="calc-total-savings" class="text-[10px] font-extrabold text-sw-green bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 rounded-full">You Save ₹0</span>
+          </div>
+          <div id="calc-breakdown" class="space-y-1 text-[12px]"></div>
+          <div id="upi-tracker-list" class="space-y-2"></div>
+          <div id="reservation-pass" class="hidden p-3 rounded-xl bg-gradient-to-r from-[#FF5200] to-[#FC8019] text-white space-y-1"></div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="bookDineoutTable()" class="py-2 rounded-xl bg-sw-orange text-white text-[11px] font-extrabold">Book Table</button>
+            <button onclick="copyWhatsAppReminder()" class="py-2 rounded-xl bg-sw-green text-white text-[11px] font-extrabold">Copy WhatsApp</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- TAB 4: TRACK & VERIFY                                            -->
+      <!-- ================================================================ -->
+      <section id="tab-track" class="hidden px-4 py-4 space-y-3.5">
+        <div class="bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder rounded-2xl p-3.5 space-y-3 swiggy-shadow">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase text-sw-orange">Live Rider Telemetry</span>
+              <h3 class="text-[15px] font-extrabold text-sw-charcoal dark:text-white">ETA <span id="track-eta">14:22</span> • Hostel Gate</h3>
+            </div>
+            <button id="delay-sim-btn" onclick="toggleDelaySimulation()" class="px-2.5 py-1.5 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg text-[11px] font-bold">Simulate Delay</button>
+          </div>
+          <div class="p-3 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg flex items-center gap-2.5">
+            <div id="delay-icon" class="w-7 h-7 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-sw-green flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <div class="min-w-0">
+              <div id="delay-title" class="text-[12px] font-extrabold text-sw-charcoal dark:text-white">On Time • Optimal Route</div>
+              <div id="delay-desc" class="text-[10px] text-sw-muted dark:text-zinc-400">Live telemetry from kitchen &amp; traffic</div>
+            </div>
+          </div>
+          <div id="delay-coupon-bar" class="hidden p-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-sw-yellow text-[11px] font-bold text-amber-800 dark:text-sw-yellow">
+            Coupon <strong>LATE40</strong> (₹40 DineCash) auto-applied to your account.
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder rounded-2xl p-3.5 space-y-2 swiggy-shadow">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[13px] font-extrabold text-sw-charcoal dark:text-white">Parcel Verification Photo Proof</h3>
+            <span class="text-[10px] font-extrabold text-sw-green">Verified Seal</span>
+          </div>
+          <div class="p-3 rounded-xl bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950/30 dark:to-amber-950/30 border border-sw-orange/25 flex items-center justify-between">
+            <div>
+              <div class="text-[12px] font-extrabold text-sw-charcoal dark:text-white">Rider #R-409 uploaded seal photo</div>
+              <div class="text-[10px] text-sw-muted dark:text-zinc-400">Tamper-evident tape intact • Requested cutlery checked</div>
+            </div>
+            <span class="text-2xl">📦</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- TAB 5: AI HELP (BUDGETAI + 24/7 CARE HUB + DISPUTES)            -->
+      <!-- ================================================================ -->
+      <section id="tab-aihelp" class="hidden px-4 py-4 space-y-3.5">
+
+        <!-- 24/7 Customer Care Hub Card -->
+        <div class="bg-white dark:bg-sw-darkCard border border-sw-orange/40 rounded-2xl p-3.5 space-y-3 swiggy-shadow">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-sw-green pulse-live"></span>
+                <span class="text-[10px] font-extrabold uppercase text-sw-orange">24/7 Customer Care Hub • India &amp; Chennai</span>
+              </div>
+              <h3 class="text-[14px] font-extrabold text-sw-charcoal dark:text-white mt-0.5">Priority Voice, Callback &amp; Live Agent</h3>
+              <p id="callback-status" class="text-[11px] text-sw-muted dark:text-zinc-400">Live queue: ~35s • Ticket <span id="care-ticket-id" class="font-bold text-sw-charcoal dark:text-zinc-200">TKT-9042</span></p>
+            </div>
+            <button onclick="openSupportModal('care')" class="px-2.5 py-1.5 rounded-xl bg-sw-charcoal dark:bg-zinc-700 text-white text-[10px] font-extrabold shrink-0">
+              Care Desk
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-[11px]">
+            <button id="helpline-btn" onclick="requestCallback()" class="py-2 px-2 rounded-xl bg-sw-orange hover:bg-sw-orangeDeep text-white font-extrabold transition active:scale-95">
+              60s Callback
+            </button>
+            <button onclick="copyPriorityHelpline()" class="py-2 px-2 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg border border-sw-border dark:border-sw-darkBorder font-bold text-sw-charcoal dark:text-white">
+              Copy Toll-Free
+            </button>
+            <button onclick="escalateToHumanAgent()" class="py-2 px-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-sw-green/35 font-extrabold text-sw-green">
+              Agent Handoff
+            </button>
+          </div>
+        </div>
+
+        <!-- Dedicated Quick Action Buttons: Track Ticket Progress & Refund Progress -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="openTicketProgressModal()" class="p-3 rounded-2xl bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-950/35 dark:to-amber-950/25 border border-sw-orange/40 flex flex-col items-start gap-1 text-left swiggy-shadow active:scale-[0.98] transition">
+            <div class="w-8 h-8 rounded-xl bg-sw-orange text-white flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+            </div>
+            <div class="text-[12px] font-extrabold text-sw-charcoal dark:text-white">Track Ticket Progress</div>
+            <div class="text-[10px] font-semibold text-sw-muted dark:text-zinc-400">Live 5-stage resolution</div>
+          </button>
+
+          <button onclick="openRefundProgressModal()" class="p-3 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/35 dark:to-teal-950/25 border border-sw-green/40 flex flex-col items-start gap-1 text-left swiggy-shadow active:scale-[0.98] transition">
+            <div class="w-8 h-8 rounded-xl bg-sw-green text-white flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div class="text-[12px] font-extrabold text-sw-charcoal dark:text-white">Refund Progress</div>
+            <div class="text-[10px] font-semibold text-sw-muted dark:text-zinc-400">UPI • DineCash status</div>
+          </button>
+        </div>
+
+        <!-- Raise Complaint / Issue Ticket Form -->
+        <div class="bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder rounded-2xl p-3.5 space-y-2.5 swiggy-shadow">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-500/15 text-sw-nonveg">Issue Resolution</span>
+              <h3 class="text-[13px] font-extrabold text-sw-charcoal dark:text-white mt-0.5">Raise Complaint / Issue Ticket</h3>
+            </div>
+            <span class="text-[10px] font-bold text-sw-muted dark:text-zinc-400">SLA: 2 mins</span>
+          </div>
+
+          <div class="space-y-2 text-[12px]">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="ticket-category" class="block text-[10px] font-bold text-sw-muted dark:text-zinc-400 mb-1">Issue Category</label>
+                <select id="ticket-category" class="w-full bg-sw-lightDivider dark:bg-sw-darkBg border border-sw-border dark:border-sw-darkBorder rounded-xl px-2.5 py-2 text-[11px] font-bold text-sw-charcoal dark:text-white focus:outline-none focus:ring-2 focus:ring-sw-orange">
+                  <option value="Late Delivery">Late Delivery</option>
+                  <option value="Missing/Wrong Item">Missing/Wrong Item</option>
+                  <option value="Food Quality">Food Quality</option>
+                  <option value="Payment/Refund">Payment/Refund</option>
+                  <option value="App Issue">App Issue</option>
+                </select>
+              </div>
+              <div>
+                <label for="ticket-order-id" class="block text-[10px] font-bold text-sw-muted dark:text-zinc-400 mb-1">Order ID</label>
+                <input id="ticket-order-id" type="text" value="#SWG-8841" class="w-full bg-sw-lightDivider dark:bg-sw-darkBg border border-sw-border dark:border-sw-darkBorder rounded-xl px-2.5 py-2 text-[11px] font-bold text-sw-charcoal dark:text-white focus:outline-none focus:ring-2 focus:ring-sw-orange" />
+              </div>
+            </div>
+
+            <div>
+              <label for="ticket-description" class="block text-[10px] font-bold text-sw-muted dark:text-zinc-400 mb-1">Describe the issue you are facing</label>
+              <textarea id="ticket-description" rows="2" placeholder="E.g., Sambar & chutney were missing from my Masala Dosa order..." class="w-full bg-sw-lightDivider dark:bg-sw-darkBg border border-sw-border dark:border-sw-darkBorder rounded-xl px-2.5 py-2 text-[11px] font-medium text-sw-charcoal dark:text-white placeholder-sw-muted dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-sw-orange resize-none"></textarea>
+            </div>
+
+            <button onclick="submitComplaintTicket()" class="w-full py-2.5 rounded-xl bg-sw-orange hover:bg-sw-orangeDeep text-white text-[12px] font-extrabold active:scale-95 transition">
+              Submit Complaint Ticket
+            </button>
+          </div>
+        </div>
+
+        <!-- Order & Dineout Dispute Tracker -->
+        <div class="bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder rounded-2xl p-3.5 space-y-2.5 swiggy-shadow">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[13px] font-extrabold text-sw-charcoal dark:text-white">Your Tickets &amp; Dispute Tracker</h3>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-50 dark:bg-orange-500/15 text-sw-orange">Instant SLA</span>
+          </div>
+          <div id="dispute-tracker-list" class="space-y-2 text-[11px]"></div>
+        </div>
+
+        <!-- Unified Swiggy MCP AI Chat -->
+        <div class="bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder rounded-2xl overflow-hidden swiggy-shadow flex flex-col">
+          <div class="px-3.5 py-2.5 bg-sw-lightDivider dark:bg-sw-darkBg border-b border-sw-border dark:border-sw-darkBorder flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-sw-green pulse-live"></span>
+              <span class="text-[12px] font-extrabold text-sw-charcoal dark:text-white">BudgetAI &amp; Instant Support</span>
+            </div>
+            <span class="text-[9px] font-extrabold uppercase px-2 py-0.5 rounded bg-sw-orange/15 text-sw-orange">Swiggy MCP</span>
+          </div>
+
+          <!-- Quick Prompt Chips -->
+          <div class="px-3 py-2 flex gap-2 overflow-x-auto no-scrollbar border-b border-sw-border dark:border-sw-darkBorder">
+            <button onclick="sendQuickPrompt('₹150 left, high-protein dinner')" class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-orange-50 dark:bg-orange-500/15 text-sw-orange border border-sw-orange/25">₹150 left, high-protein</button>
+            <button onclick="sendQuickPrompt('Missing chutney/item')" class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-500/15 text-sw-nonveg border border-sw-nonveg/25">Missing chutney/item</button>
+            <button onclick="sendQuickPrompt('Late/cold food')" class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-sw-yellow border border-sw-yellow/40">Late/cold food</button>
+          </div>
+
+          <!-- Chat History -->
+          <div id="chat-messages" class="p-3.5 space-y-2.5 max-h-[300px] overflow-y-auto text-[12px]">
+            <div class="bg-sw-lightDivider dark:bg-sw-darkBg text-sw-charcoal dark:text-zinc-200 p-2.5 rounded-2xl rounded-tl-sm max-w-[88%]">
+              Vanakkam! 👋 I'm your <strong>Swiggy Campus AI Agent</strong>. Tap a quick chip above to find a meal under your budget or resolve an order issue instantly.
+            </div>
+          </div>
+
+          <!-- Chat Input -->
+          <div class="p-2.5 border-t border-sw-border dark:border-sw-darkBorder flex items-center gap-2 bg-white dark:bg-sw-darkCard">
+            <input id="chat-input" type="text" placeholder="Ask BudgetAI or report an issue..." onkeydown="if(event.key==='Enter') handleChatSend()" class="flex-1 bg-sw-lightDivider dark:bg-sw-darkBg rounded-xl px-3 py-2 text-[12px] text-sw-charcoal dark:text-white focus:outline-none focus:ring-2 focus:ring-sw-orange" />
+            <button onclick="handleChatSend()" class="px-3.5 py-2 rounded-xl bg-sw-orange text-white text-[12px] font-extrabold shrink-0">Send</button>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Floating App-Wide AI Support Copilot Trigger -->
+    <button id="copilot-fab" onclick="openSupportModal('copilot')" class="absolute bottom-[74px] right-3.5 z-30 h-11 px-3.5 rounded-full bg-gradient-to-r from-[#FF5200] to-[#FC8019] text-white shadow-xl flex items-center gap-1.5 text-[11px] font-extrabold border-2 border-white dark:border-sw-darkBg active:scale-95 transition" aria-label="Open AI Support Copilot">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+      <span>AI Copilot</span>
+    </button>
+
+    <!-- Sticky View Cart Bar (Appears when cart has items) -->
+    <div id="sticky-cart-bar" class="hidden absolute bottom-[68px] left-3 right-3 z-30">
+      <button onclick="openCartModal()" class="w-full bg-sw-green text-white rounded-xl px-4 py-3 flex items-center justify-between shadow-lg active:scale-[0.98] transition">
+        <div class="text-left">
+          <div id="sticky-cart-count" class="text-[11px] font-bold opacity-95">1 ITEM</div>
+          <div id="sticky-cart-total" class="text-[14px] font-extrabold">₹115 • Free Delivery</div>
+        </div>
+        <div class="flex items-center gap-1 text-[13px] font-extrabold">
+          <span>View Cart</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </div>
+      </button>
+    </div>
+
+    <!-- ==================== AUTHENTIC 5-TAB BOTTOM NAVIGATION ==================== -->
+    <nav class="sticky bottom-0 z-40 bg-white dark:bg-sw-darkBg border-t border-sw-border dark:border-sw-darkBorder bottom-bar-shadow px-1 py-1.5 grid grid-cols-5">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center gap-0.5 py-1 text-sw-orange">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>
+        <span class="text-[10px] font-bold">Home</span>
+      </button>
+      <button onclick="switchTab('menu')" data-tab="menu" class="nav-btn flex flex-col items-center gap-0.5 py-1 text-sw-muted dark:text-zinc-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <span class="text-[10px] font-bold">Menu</span>
+      </button>
+      <button onclick="switchTab('splitdine')" data-tab="splitdine" class="nav-btn flex flex-col items-center gap-0.5 py-1 text-sw-muted dark:text-zinc-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="text-[10px] font-bold">Split &amp; Dine</span>
+      </button>
+      <button onclick="switchTab('track')" data-tab="track" class="nav-btn flex flex-col items-center gap-0.5 py-1 text-sw-muted dark:text-zinc-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="text-[10px] font-bold">Track</span>
+      </button>
+      <button onclick="switchTab('aihelp')" data-tab="aihelp" class="nav-btn flex flex-col items-center gap-0.5 py-1 text-sw-muted dark:text-zinc-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/></svg>
+        <span class="text-[9px] font-bold leading-tight text-center">Customer Service</span>
+      </button>
+    </nav>
+
+    <!-- ==================== CUSTOMIZER BOTTOM SHEET ==================== -->
+    <div id="customizer-modal" class="hidden absolute inset-0 z-50 bg-black/55 flex items-end">
+      <div class="w-full bg-white dark:bg-sw-darkCard rounded-t-3xl max-h-[88%] flex flex-col animate-slide-up">
+        <div class="px-4 py-3.5 border-b border-sw-border dark:border-sw-darkBorder flex items-start justify-between">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span id="cust-diet-icon" class="veg-icon"></span>
+              <span class="text-[10px] font-extrabold uppercase text-sw-orange">Customize • Zero Waste</span>
+            </div>
+            <h3 id="cust-title" class="text-[16px] font-extrabold text-sw-charcoal dark:text-white mt-0.5">Masala Dosa</h3>
+            <p id="cust-sub" class="text-[12px] text-sw-muted dark:text-zinc-400">₹115 • Free Delivery 1–5 km</p>
+          </div>
+          <button onclick="closeCustomizer()" class="w-8 h-8 rounded-full bg-sw-lightDivider dark:bg-sw-darkBg flex items-center justify-center text-sw-charcoal dark:text-zinc-200 font-bold">✕</button>
+        </div>
+
+        <div class="p-4 overflow-y-auto space-y-4 text-[12px]">
+          <div>
+            <div class="font-extrabold text-sw-charcoal dark:text-white mb-1.5">Zero-Waste Sides</div>
+            <div id="cust-sides" class="space-y-1.5"></div>
+          </div>
+          <div>
+            <div class="font-extrabold text-sw-charcoal dark:text-white mb-1.5">Cooking Preferences</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <label class="p-2 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pref-chk accent-[#FC8019]" value="Less Oil"><span>Less Oil</span></label>
+              <label class="p-2 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pref-chk accent-[#FC8019]" value="Less Salt"><span>Less Salt</span></label>
+              <label class="p-2 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pref-chk accent-[#FC8019]" value="Less Spice"><span>Less Spice</span></label>
+            </div>
+          </div>
+          <div>
+            <div class="font-extrabold text-sw-charcoal dark:text-white mb-1.5">Parcel &amp; Cutlery</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <label class="p-2 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg flex items-center gap-1.5 cursor-pointer"><input type="radio" name="parcel" value="Eco Bag + Plates" checked class="accent-[#FC8019]"><span>Eco Bag + Plates</span></label>
+              <label class="p-2 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg flex items-center gap-1.5 cursor-pointer"><input type="radio" name="parcel" value="No Cutlery" class="accent-[#FC8019]"><span>No Cutlery</span></label>
+            </div>
+          </div>
+          <button onclick="saveCustomizedItem()" class="w-full py-2.5 rounded-xl bg-sw-green text-white font-extrabold">Save &amp; Add to Cart</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== CART MODAL ==================== -->
+    <div id="cart-modal" class="hidden absolute inset-0 z-50 bg-black/60 flex items-end">
+      <div class="w-full bg-white dark:bg-sw-darkCard rounded-t-3xl max-h-[82%] flex flex-col animate-slide-up">
+        <div class="px-4 py-3 border-b border-sw-border dark:border-sw-darkBorder flex items-center justify-between">
+          <h3 class="text-[15px] font-extrabold text-sw-charcoal dark:text-white">Your Campus Cart</h3>
+          <button onclick="closeCartModal()" class="w-8 h-8 rounded-full bg-sw-lightDivider dark:bg-sw-darkBg flex items-center justify-center font-bold">✕</button>
+        </div>
+        <div id="cart-items-list" class="p-4 overflow-y-auto space-y-2 text-[12px]"></div>
+        <div id="cart-coupon-row" class="px-4 py-2.5 border-t border-sw-border dark:border-sw-darkBorder space-y-2 text-[11px] bg-red-50/70 dark:bg-red-950/20">
+          <div class="flex items-center justify-between gap-2">
+            <span id="cart-coupon-label" class="font-bold text-red-700 dark:text-red-300">🎄 Festival Offer: <strong>XMAS40</strong> (Min ₹199)</span>
+            <span id="cart-coupon-tier-badge" class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-white/80 dark:bg-sw-darkCard text-sw-charcoal dark:text-zinc-200">Normal Tier</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="applyNormalFestivalCoupon('XMAS40', 40)" id="cart-normal-coupon-btn" class="flex-1 py-1.5 px-2 rounded-lg bg-red-600 text-white font-extrabold text-[10px]">
+              Normal XMAS40 (₹40 OFF)
+            </button>
+            <button id="cart-student-coupon-btn" onclick="applyStudentFestivalCoupon('XMAS100', 100)" class="hidden flex-1 py-1.5 px-2 rounded-lg bg-sw-green text-white font-extrabold text-[10px]">
+              Student XMAS100 (₹100 OFF)
+            </button>
+          </div>
+        </div>
+        <div class="p-4 border-t border-sw-border dark:border-sw-darkBorder flex items-center justify-between">
+          <div>
+            <div id="cart-modal-discount-note" class="text-[10px] text-sw-muted dark:text-zinc-400">Total Payable</div>
+            <div id="cart-modal-total" class="text-[16px] font-extrabold text-sw-charcoal dark:text-white">₹0</div>
+          </div>
+          <button onclick="placeOrder()" class="px-5 py-2.5 rounded-xl bg-sw-orange text-white text-[13px] font-extrabold">Place Order</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ACCOUNT, ONE, DINECASH & ORDERS MODAL ==================== -->
+    <div id="account-modal" class="hidden absolute inset-0 z-50 bg-black/60 flex items-end">
+      <div class="w-full bg-white dark:bg-sw-darkCard rounded-t-3xl max-h-[88%] flex flex-col animate-slide-up">
+        <div class="px-4 py-3 border-b border-sw-border dark:border-sw-darkBorder flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase text-sw-orange">Campus Account</span>
+            <h3 class="text-[15px] font-extrabold text-sw-charcoal dark:text-white">Account, Instamart &amp; Orders</h3>
+          </div>
+          <button onclick="closeAccountModal()" class="w-8 h-8 rounded-full bg-sw-lightDivider dark:bg-sw-darkBg flex items-center justify-center font-bold">✕</button>
+        </div>
+        <div class="p-4 overflow-y-auto space-y-3 text-[12px]">
+          <div class="p-3 rounded-2xl bg-gradient-to-r from-sw-charcoal to-zinc-800 text-white flex items-center justify-between">
+            <div>
+              <div class="text-[10px] uppercase font-bold text-sw-yellow">Hostel Delivery Profile</div>
+              <div id="account-active-coupon-label" class="text-[15px] font-extrabold mt-0.5">Active Offer: XMAS40 (₹40 OFF)</div>
+              <div class="text-[10px] opacity-80">UPI • Hostel Gate PIN: 4829</div>
+            </div>
+            <button onclick="applyNormalFestivalCoupon('XMAS40', 40)" class="px-3 py-1.5 rounded-xl bg-sw-orange text-white text-[10px] font-extrabold">Use XMAS40</button>
+          </div>
+          <div class="space-y-1.5">
+            <div class="font-extrabold text-sw-charcoal dark:text-white">Recent Orders (1-Tap Reorder)</div>
+            <div id="order-history-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== AI COPILOT & 24/7 CARE MODAL ==================== -->
+    <div id="support-modal" class="hidden absolute inset-0 z-50 bg-black/60 flex items-end">
+      <div class="w-full bg-white dark:bg-sw-darkCard rounded-t-3xl max-h-[90%] flex flex-col animate-slide-up">
+        <div class="px-4 py-3 border-b border-sw-border dark:border-sw-darkBorder flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-sw-green pulse-live"></span>
+              <span id="support-context-badge" class="text-[10px] font-extrabold uppercase text-sw-orange">Context: Home • CampusDrop</span>
+            </div>
+            <h3 class="text-[15px] font-extrabold text-sw-charcoal dark:text-white">Swiggy Support Copilot &amp; 24/7 Care</h3>
+          </div>
+          <button onclick="closeSupportModal()" class="w-8 h-8 rounded-full bg-sw-lightDivider dark:bg-sw-darkBg flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <!-- Mode Switcher -->
+        <div class="px-4 pt-2.5 grid grid-cols-2 gap-1.5">
+          <button id="sm-tab-copilot" onclick="setSupportModalMode('copilot')" class="py-1.5 rounded-xl text-[11px] font-extrabold bg-sw-orange text-white">AI Copilot</button>
+          <button id="sm-tab-care" onclick="setSupportModalMode('care')" class="py-1.5 rounded-xl text-[11px] font-bold bg-sw-lightDivider dark:bg-sw-darkBg text-sw-muted dark:text-zinc-400">24/7 Care Desk</button>
+        </div>
+
+        <!-- Copilot View -->
+        <div id="support-view-copilot" class="p-4 overflow-y-auto space-y-3 flex-1 text-[12px]">
+          <div id="copilot-chips" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
+          <div id="copilot-messages" class="space-y-2 max-h-56 overflow-y-auto">
+            <div class="p-2.5 rounded-2xl rounded-tl-sm bg-sw-lightDivider dark:bg-sw-darkBg text-sw-charcoal dark:text-zinc-200">
+              Ask me anything about the current screen, Student Rewards, batch fees, or instant refunds.
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <input id="copilot-input" type="text" placeholder="Ask Copilot about this tab..." onkeydown="if(event.key==='Enter') sendCopilotMessage()" class="flex-1 bg-sw-lightDivider dark:bg-sw-darkBg rounded-xl px-3 py-2 text-[12px] focus:outline-none focus:ring-2 focus:ring-sw-orange" />
+            <button onclick="sendCopilotMessage()" class="px-3.5 py-2 rounded-xl bg-sw-orange text-white font-extrabold">Ask</button>
+          </div>
+        </div>
+
+        <!-- 24/7 Care Desk View -->
+        <div id="support-view-care" class="hidden p-4 overflow-y-auto space-y-3 flex-1 text-[12px]">
+          <div class="p-3 rounded-2xl bg-sw-lightDivider dark:bg-sw-darkBg space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-sw-charcoal dark:text-white">Toll-Free Priority Helpline</span>
+              <span class="text-[10px] font-extrabold text-sw-green">24/7 Open</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-[13px] font-extrabold text-sw-orange">1800-123-SWIGGY</span>
+              <button onclick="copyPriorityHelpline()" class="px-2.5 py-1 rounded-lg bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder text-[10px] font-bold">Copy</button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-sw-green/30 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-extrabold uppercase text-sw-green">Active Ticket</span>
+              <span id="modal-ticket-id" class="text-[11px] font-extrabold text-sw-charcoal dark:text-white">TKT-9042</span>
+            </div>
+            <div id="agent-queue-status" class="text-[12px] font-bold text-sw-charcoal dark:text-zinc-200">Live Queue: ~35s wait • Chennai Student Desk</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="escalateToHumanAgent()" class="py-2.5 rounded-xl bg-sw-green text-white text-[11px] font-extrabold active:scale-95 transition">
+              Connect Live Agent
+            </button>
+            <button onclick="requestCallback()" class="py-2.5 rounded-xl bg-sw-orange text-white text-[11px] font-extrabold active:scale-95 transition">
+              60s Callback
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TICKET PROGRESS TRACKER MODAL ==================== -->
+    <div id="ticket-progress-modal" class="hidden absolute inset-0 z-[55] bg-black/60 flex items-end">
+      <div class="w-full bg-white dark:bg-sw-darkCard rounded-t-3xl max-h-[85%] flex flex-col animate-slide-up">
+        <div class="px-4 py-3.5 border-b border-sw-border dark:border-sw-darkBorder flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase text-sw-orange">Ticket Progress Tracker</span>
+            <h3 id="tp-modal-title" class="text-[15px] font-extrabold text-sw-charcoal dark:text-white mt-0.5">Ticket TKT-9042</h3>
+          </div>
+          <button onclick="closeTicketProgressModal()" class="w-8 h-8 rounded-full bg-sw-lightDivider dark:bg-sw-darkBg flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <div class="p-4 overflow-y-auto space-y-4">
+          <div id="tp-meta-card" class="p-3 rounded-2xl bg-sw-lightDivider dark:bg-sw-darkBg flex items-center justify-between text-[11px]">
+            <div>
+              <div id="tp-category-label" class="font-extrabold text-sw-charcoal dark:text-white">Dineout Table Hold Query</div>
+              <div id="tp-order-label" class="text-sw-muted dark:text-zinc-400">Order #DN-4419 • SLA: 2 mins</div>
+            </div>
+            <span id="tp-stage-badge" class="px-2 py-0.5 rounded-full bg-orange-50 dark:bg-orange-500/15 text-sw-orange font-extrabold text-[10px]">Step 1/5</span>
+          </div>
+
+          <div id="tp-steps-list" class="space-y-3 pl-1"></div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="advanceTicketStage()" class="py-2.5 rounded-xl bg-sw-orange hover:bg-sw-orangeDeep text-white text-[12px] font-extrabold active:scale-95 transition">
+              Advance Stage (Demo)
+            </button>
+            <button onclick="resetTicketStage()" class="py-2.5 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg border border-sw-border dark:border-sw-darkBorder text-sw-charcoal dark:text-white text-[12px] font-bold">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== REFUND PROGRESS TRACKER MODAL ==================== -->
+    <div id="refund-progress-modal" class="hidden absolute inset-0 z-[55] bg-black/60 flex items-end">
+      <div class="w-full bg-white dark:bg-sw-darkCard rounded-t-3xl max-h-[85%] flex flex-col animate-slide-up">
+        <div class="px-4 py-3.5 border-b border-sw-border dark:border-sw-darkBorder flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase text-sw-green">Refund Progress Tracker</span>
+            <h3 id="rp-modal-title" class="text-[15px] font-extrabold text-sw-charcoal dark:text-white mt-0.5">Refund #SWG-8841</h3>
+          </div>
+          <button onclick="closeRefundProgressModal()" class="w-8 h-8 rounded-full bg-sw-lightDivider dark:bg-sw-darkBg flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <div class="p-4 overflow-y-auto space-y-4">
+          <div class="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[10px] font-bold uppercase opacity-90">Refund Amount</div>
+              <div id="rp-amount" class="text-[22px] font-extrabold leading-tight">₹115</div>
+              <div id="rp-mode" class="text-[11px] font-semibold opacity-95 mt-0.5">Mode: UPI (Instant) • ETA: 2 mins</div>
+            </div>
+            <span id="rp-stage-badge" class="px-2.5 py-1 rounded-xl bg-white text-sw-green text-[10px] font-extrabold shrink-0">Step 2/4</span>
+          </div>
+
+          <div id="rp-steps-list" class="space-y-3 pl-1"></div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="advanceRefundStage()" class="py-2.5 rounded-xl bg-sw-green text-white text-[12px] font-extrabold active:scale-95 transition">
+              Advance Stage (Demo)
+            </button>
+            <button onclick="switchRefundMode()" class="py-2.5 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg border border-sw-border dark:border-sw-darkBorder text-sw-charcoal dark:text-white text-[12px] font-bold">
+              Switch Mode
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== STUDENT CHRISTMAS OFFER POP-UP MODAL ==================== -->
+    <div id="festival-coupon-modal" class="hidden absolute inset-0 z-[60] bg-black/65 flex items-center justify-center p-4">
+      <div class="w-full max-w-[340px] bg-white dark:bg-sw-darkCard rounded-3xl overflow-hidden shadow-2xl animate-slide-up border border-red-200 dark:border-red-900/40">
+        <div class="p-5 bg-gradient-to-br from-red-600 via-rose-600 to-emerald-700 text-white text-center relative">
+          <button onclick="closeFestivalCouponModal()" class="absolute top-3 right-3 w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-xs font-bold">✕</button>
+          <div class="text-4xl mb-1">🎄🎅</div>
+          <div class="text-[10px] font-extrabold uppercase tracking-widest text-amber-200">Student Hub Exclusive • Bigger Discount</div>
+          <h3 class="text-[20px] font-extrabold leading-tight mt-1">Student Christmas Offer</h3>
+          <p class="text-[11px] opacity-90 mt-1">Extra festive savings unlocked inside Student Hub</p>
+        </div>
+        <div class="p-4 space-y-3 text-center">
+          <div class="p-3 rounded-2xl border-2 border-dashed border-red-400 bg-red-50/70 dark:bg-red-950/25">
+            <div class="text-[10px] font-bold uppercase text-sw-muted dark:text-zinc-400">Student Festival Coupon Code</div>
+            <div class="text-[22px] font-extrabold tracking-widest text-red-600 dark:text-red-400 mt-0.5">XMAS100</div>
+            <div class="text-[11px] font-bold text-sw-green mt-0.5">Flat ₹100 OFF on orders above ₹199 (vs ₹40 normal)</div>
+          </div>
+          <button onclick="applyStudentFestivalCoupon('XMAS100', 100); closeFestivalCouponModal();" class="w-full py-2.5 rounded-xl bg-sw-orange hover:bg-sw-orangeDeep text-white text-[13px] font-extrabold active:scale-95 transition">
+            Claim &amp; Apply XMAS100
+          </button>
+          <button onclick="closeFestivalCouponModal()" class="text-[11px] font-bold text-sw-muted dark:text-zinc-400">Maybe later</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden absolute top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-sw-charcoal text-white text-[11px] font-bold shadow-xl whitespace-nowrap max-w-[90%] truncate"></div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & AUTHENTIC CHENNAI CAMPUS DATA
+    // =========================================================================
+    const XMAS_MIN_ORDER = 199;
+    let mealPassActive = false;
+    let cart = [];
+    let normalCoupon = { code: 'XMAS40', discount: 40, minOrder: XMAS_MIN_ORDER };
+    let studentCoupon = { code: 'XMAS100', discount: 100, minOrder: XMAS_MIN_ORDER };
+    let appliedCoupon = null;
+    let isStudentContext = false;
+    let activeMenuItem = null;
+    let currentMenuFilter = 'all';
+    let delaySimulated = false;
+    let etaMinutes = 14;
+    let etaSeconds = 22;
+
+    const categories = [
+      { name: 'Dosa', emoji: '🥞', bg: 'from-amber-100 to-orange-100 dark:from-amber-900/40 dark:to-orange-900/40' },
+      { name: 'Biryani', emoji: '🍛', bg: 'from-orange-100 to-red-100 dark:from-orange-900/40 dark:to-red-900/40' },
+      { name: 'Meals', emoji: '🍱', bg: 'from-emerald-100 to-teal-100 dark:from-emerald-900/40 dark:to-teal-900/40' },
+      { name: 'Rolls', emoji: '🌯', bg: 'from-yellow-100 to-amber-100 dark:from-yellow-900/40 dark:to-amber-900/40' },
+      { name: 'Shakes', emoji: '🥤', bg: 'from-pink-100 to-rose-100 dark:from-pink-900/40 dark:to-rose-900/40' },
+      { name: 'Coffee', emoji: '☕', bg: 'from-stone-200 to-amber-100 dark:from-stone-800 dark:to-amber-900/40' },
+    ];
+
+    const dropsData = [
+      {
+        id: 'd1', name: 'Sangeetha Veg Express', item: 'Masala Dosa + Filter Coffee', price: 115,
+        rating: '4.5', time: '22 mins', dist: '1.2 km', joined: 4, target: 6, secondsLeft: 785,
+        grad: 'from-orange-500 via-amber-500 to-yellow-400', emoji: '🥞', userJoined: false
+      },
+      {
+        id: 'd2', name: 'Dindigul Campus Kitchen', item: 'Student Bucket Biryani', price: 149,
+        rating: '4.4', time: '26 mins', dist: '2.4 km', joined: 5, target: 6, secondsLeft: 492,
+        grad: 'from-rose-600 via-orange-600 to-amber-500', emoji: '🍛', userJoined: false
+      },
+      {
+        id: 'd3', name: 'Chai Kings & Rolls', item: 'Paneer Tikka Roll + Chai', price: 99,
+        rating: '4.6', time: '18 mins', dist: '0.9 km', joined: 6, target: 6, secondsLeft: 215,
+        grad: 'from-emerald-600 via-teal-500 to-cyan-500', emoji: '🌯', userJoined: false
+      }
+    ];
+
+    const tieUpRestaurants = [
+      { name: 'Murugan Idli Shop', rating: '4.6', time: '20 mins • 1.8 km', offer: 'FREE FILTER COFFEE', cuisine: 'South Indian • Pure Veg', grad: 'from-amber-400 to-orange-500', emoji: '🍽️' },
+      { name: 'EatFit High-Protein Bowls', rating: '4.5', time: '24 mins • 1.4 km', offer: '25% OFF UP TO ₹80', cuisine: 'Healthy • Bowls • Salads', grad: 'from-emerald-500 to-green-600', emoji: '🥗' }
+    ];
+
+    const instamartItems = [
+      { id: 'im1', name: 'Masala Maggi (4-pk)', price: 58, tag: '10m', emoji: '🍜' },
+      { id: 'im2', name: 'Electral + ORS', price: 32, tag: 'Exam', emoji: '💧' },
+      { id: 'im3', name: 'Dark Choco Pack', price: 85, tag: 'Save 15%', emoji: '🍫' }
+    ];
+
+    let dineCashBalance = 240;
+    let studentWalletBalance = 640;
+    let groupOrderMembers = 3;
+    const groupOrderCode = 'GRP-4821';
+    let expensePeriod = 'week';
+    const studentExpenses = {
+      week: {
+        budget: 1200,
+        subtitle: "This week's spend vs ₹1,200 budget",
+        categories: { Breakfast: 185, Lunch: 310, Dinner: 290, Snacks: 105 }
+      },
+      month: {
+        budget: 4500,
+        subtitle: "December spend vs ₹4,500 budget",
+        categories: { Breakfast: 740, Lunch: 1280, Dinner: 1190, Snacks: 430 }
+      }
+    };
+    const expenseColors = {
+      Breakfast: 'bg-amber-500',
+      Lunch: 'bg-sw-green',
+      Dinner: 'bg-sw-orange',
+      Snacks: 'bg-rose-500'
+    };
+
+    function renderStudentSection() {
+      const balEl = document.getElementById('student-wallet-balance');
+      if (balEl) balEl.textContent = `₹${studentWalletBalance}`;
+      const dcEl = document.getElementById('student-dinecash-balance');
+      if (dcEl) dcEl.textContent = `DineCash: ₹${dineCashBalance}`;
+      const headerDcEl = document.getElementById('header-dinecash-pill');
+      if (headerDcEl) headerDcEl.textContent = `₹${dineCashBalance}`;
+
+      const data = studentExpenses[expensePeriod];
+      const totalSpent = Object.values(data.categories).reduce((s, v) => s + v, 0);
+      const remaining = data.budget - totalSpent;
+      const pct = Math.min(100, Math.round((totalSpent / data.budget) * 100));
+
+      const subEl = document.getElementById('expense-subtitle');
+      const spentEl = document.getElementById('expense-total-spent');
+      const capEl = document.getElementById('expense-budget-cap');
+      const remEl = document.getElementById('expense-remaining-pill');
+      const barEl = document.getElementById('expense-progress-bar');
+      const gridEl = document.getElementById('expense-breakdown-bars');
+
+      if (subEl) subEl.textContent = data.subtitle;
+      if (spentEl) spentEl.textContent = `₹${totalSpent}`;
+      if (capEl) capEl.textContent = ` / ₹${data.budget}`;
+      if (remEl) {
+        remEl.textContent = remaining >= 0 ? `₹${remaining} left` : `₹${Math.abs(remaining)} over`;
+        remEl.className = remaining >= 0
+          ? 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-sw-green'
+          : 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-500/15 text-sw-nonveg';
+      }
+      if (barEl) barEl.style.width = `${pct}%`;
+
+      if (gridEl) {
+        gridEl.innerHTML = Object.entries(data.categories).map(([cat, amt]) => {
+          const share = totalSpent > 0 ? Math.round((amt / totalSpent) * 100) : 0;
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between font-bold text-sw-charcoal dark:text-zinc-200">
+                <span>${cat}</span>
+                <span>₹${amt}</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-sw-lightDivider dark:bg-sw-darkBg overflow-hidden">
+                <div class="h-full rounded-full ${expenseColors[cat] || 'bg-sw-orange'}" style="width:${share}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function setExpensePeriod(period) {
+      expensePeriod = period;
+      const wBtn = document.getElementById('exp-tab-week');
+      const mBtn = document.getElementById('exp-tab-month');
+      if (wBtn && mBtn) {
+        wBtn.className = period === 'week'
+          ? 'px-2.5 py-1 rounded-md text-[10px] font-extrabold bg-white dark:bg-sw-darkCard text-sw-orange shadow-sm transition'
+          : 'px-2.5 py-1 rounded-md text-[10px] font-bold text-sw-muted dark:text-zinc-400 transition';
+        mBtn.className = period === 'month'
+          ? 'px-2.5 py-1 rounded-md text-[10px] font-extrabold bg-white dark:bg-sw-darkCard text-sw-orange shadow-sm transition'
+          : 'px-2.5 py-1 rounded-md text-[10px] font-bold text-sw-muted dark:text-zinc-400 transition';
+      }
+      renderStudentSection();
+    }
+
+    function topUpStudentWallet(amount) {
+      studentWalletBalance += amount;
+      renderStudentSection();
+      showToast(`Added ₹${amount} to Student Wallet!`);
+    }
+
+    function quickOrderMealSlot(slot, name, price) {
+      if (studentWalletBalance >= price) {
+        studentWalletBalance -= price;
+      }
+      if (studentExpenses.week.categories[slot] !== undefined) {
+        studentExpenses.week.categories[slot] += price;
+      }
+      if (studentExpenses.month.categories[slot] !== undefined) {
+        studentExpenses.month.categories[slot] += price;
+      }
+      cart.push({ id: `slot-${slot}-${Date.now()}`, name: `${name} (${slot})`, price, qty: 1, meta: `Student Meal Slot • ${slot}`, slot });
+      updateCartUI();
+      renderStudentSection();
+      if (currentTabName === 'mealslot') renderMealSlotPage();
+      showToast(`Added ${slot}: ${name} (₹${price}) & updated tracker!`);
+    }
+
+    const mealSlotMenus = {
+      Breakfast: {
+        emoji: '🌅',
+        title: 'Breakfast Specials',
+        subtitle: 'Morning hostel combos • Hot & fresh before 10:30 AM',
+        items: [
+          { id: 'bf1', name: 'Idli & Filter Coffee', price: 65, veg: true, rating: '4.7', desc: '3 soft steamed idlis with sambar, chutney & degree coffee.', sides: ['Sambar', 'Coconut Chutney', 'Filter Coffee Shot'] },
+          { id: 'bf2', name: 'Masala Dosa', price: 115, veg: true, rating: '4.8', desc: 'Crisp roast dosa with potato masala & zero-waste sides.', sides: ['Sambar', 'Coconut Chutney', 'Kara Chutney'] },
+          { id: 'bf3', name: 'Ghee Podi Idli', price: 129, veg: true, rating: '4.6', desc: 'Button idlis tossed in aromatic podi & pure ghee.', sides: ['Hot Sambar', 'Mint Chutney', 'Onion Rings'] },
+          { id: 'bf4', name: 'Pongal & Vada', price: 95, veg: true, rating: '4.7', desc: 'Pepper ghee ven pongal paired with 1 crispy medu vada.', sides: ['Brinjal Gothsu', 'Coconut Chutney', 'Sambar'] },
+          { id: 'bf5', name: 'Poori Masala', price: 105, veg: true, rating: '4.5', desc: '3 puffed wheat pooris with mild aloo masala.', sides: ['Aloo Masala', 'Kurma', 'Lemon Wedge'] }
+        ]
+      },
+      Lunch: {
+        emoji: '🍱',
+        title: 'Lunch Combos & Bowls',
+        subtitle: 'Filling midday meals for lectures & hostel rooms',
+        items: [
+          { id: 'ln1', name: 'Mini Meals Combo', price: 99, veg: true, rating: '4.6', desc: 'Rice, sambar, rasam, kootu, poriyal & curd.', sides: ['Appalam', 'Curd Cup', 'Extra Sambar'] },
+          { id: 'ln2', name: 'Full Andhra/Tamil Meals', price: 159, veg: true, rating: '4.8', desc: 'Complete campus thali with podi, ghee & sweet.', sides: ['Pappu', 'Gongura', 'Payasam'] },
+          { id: 'ln3', name: 'Curd Rice Bowl', price: 89, veg: true, rating: '4.7', desc: 'Chilled tempered curd rice with pomegranate & pickle.', sides: ['Mango Pickle', 'Kara Boondi', 'Green Chilli'] },
+          { id: 'ln4', name: 'Paneer Protein Rice Bowl', price: 139, veg: true, rating: '4.8', desc: '28g protein grilled paneer cubes over jeera rice.', sides: ['Mint Yogurt', 'Cucumber Salad', 'Roasted Peanuts'] },
+          { id: 'ln5', name: 'Lemon Rice & Sambar', price: 109, veg: true, rating: '4.5', desc: 'Tangy peanut lemon rice served with hot drumstick sambar.', sides: ['Sambar', 'Vathal', 'Coconut Chutney'] }
+        ]
+      },
+      Dinner: {
+        emoji: '🌙',
+        title: 'Dinner Plates',
+        subtitle: 'Hearty evening meals delivered to your hostel gate',
+        items: [
+          { id: 'dn1', name: 'Student Biryani', price: 129, veg: false, rating: '4.7', desc: 'Aromatic seeraga samba biryani portioned for students.', sides: ['Onion Raita', 'Brinjal Salna', 'Boiled Egg'] },
+          { id: 'dn2', name: 'Chapati & Paneer Kurma', price: 135, veg: true, rating: '4.6', desc: '3 soft wheat chapatis with creamy paneer kurma.', sides: ['Onion Salad', 'Mint Chutney', 'Pickle'] },
+          { id: 'dn3', name: 'Egg Fried Rice', price: 125, veg: false, rating: '4.5', desc: 'Wok-tossed basmati rice with scrambled eggs & spring onion.', sides: ['Chilli Garlic Sauce', 'Soy Dip', 'Cucumber'] },
+          { id: 'dn4', name: 'Dal Tadka & Jeera Rice', price: 119, veg: true, rating: '4.6', desc: 'Smoky yellow dal tadka paired with fragrant jeera rice.', sides: ['Roasted Papad', 'Onion Rings', 'Ghee Drizzle'] },
+          { id: 'dn5', name: 'Parotta Salna', price: 110, veg: true, rating: '4.7', desc: '2 flaky Malabar parottas with spicy chalna/salna.', sides: ['Veg Salna', 'Kurma', 'Lemon'] }
+        ]
+      },
+      Snacks: {
+        emoji: '☕',
+        title: 'Evening & Study Snacks',
+        subtitle: 'Quick bites for lab breaks & late-night revisions',
+        items: [
+          { id: 'sn1', name: 'Puff & Chai', price: 45, veg: true, rating: '4.6', desc: 'Flaky veg puff paired with hot masala cutting chai.', sides: ['Green Chutney', 'Ketchup', 'Extra Ginger'] },
+          { id: 'sn2', name: 'Samosa Duo', price: 55, veg: true, rating: '4.7', desc: '2 crisp Punjabi samosas with tamarind & mint dips.', sides: ['Tamarind Chutney', 'Mint Dip', 'Chole Topping'] },
+          { id: 'sn3', name: 'Medu Vada & Chutney', price: 69, veg: true, rating: '4.6', desc: '2 golden lentil vadas with sambar & coconut chutney.', sides: ['Sambar', 'Coconut Chutney', 'Kara Chutney'] },
+          { id: 'sn4', name: 'Cold Coffee', price: 85, veg: true, rating: '4.8', desc: 'Frothy chilled campus cold coffee with cocoa dust.', sides: ['Less Sugar', 'Choco Chips', 'Extra Ice'] },
+          { id: 'sn5', name: 'Dark Choco & Maggi Combo', price: 115, veg: true, rating: '4.7', desc: 'Masala Maggi bowl + dark chocolate study bar.', sides: ['Chilli Flakes', 'Cheese Slice', 'Napkins'] }
+        ]
+      }
+    };
+
+    let activeMealSlot = 'Breakfast';
+    let currentMealSlotFilter = 'all';
+
+    function openMealSlotPage(slot) {
+      if (!mealSlotMenus[slot]) return;
+      activeMealSlot = slot;
+      currentMealSlotFilter = 'all';
+      renderMealSlotPage();
+      switchTab('mealslot');
+    }
+
+    function filterMealSlotMenu(type) {
+      currentMealSlotFilter = type;
+      ['all', 'veg', 'nonveg'].forEach(k => {
+        const el = document.getElementById(`msf-${k}`);
+        if (!el) return;
+        const active = k === type;
+        el.className = active
+          ? 'px-3 py-1.5 rounded-full text-[11px] font-bold bg-sw-charcoal text-white dark:bg-white dark:text-sw-charcoal flex items-center gap-1.5 shrink-0'
+          : 'px-3 py-1.5 rounded-full text-[11px] font-bold border border-sw-border dark:border-sw-darkBorder flex items-center gap-1.5 shrink-0';
+      });
+      renderMealSlotList();
+    }
+
+    function renderMealSlotPage() {
+      const slotData = mealSlotMenus[activeMealSlot] || mealSlotMenus.Breakfast;
+      const badge = document.getElementById('mealslot-badge');
+      const title = document.getElementById('mealslot-title');
+      const subtitle = document.getElementById('mealslot-subtitle');
+      const spend = document.getElementById('mealslot-spend');
+
+      if (badge) badge.textContent = `${slotData.emoji} ${activeMealSlot} Menu`;
+      if (title) title.textContent = slotData.title;
+      if (subtitle) subtitle.textContent = slotData.subtitle;
+      const weekSpend = studentExpenses.week.categories[activeMealSlot] || 0;
+      if (spend) spend.textContent = `₹${weekSpend}`;
+
+      ['Breakfast', 'Lunch', 'Dinner', 'Snacks'].forEach(s => {
+        const pill = document.getElementById(`slot-pill-${s}`);
+        if (!pill) return;
+        const active = s === activeMealSlot;
+        pill.className = active
+          ? 'py-1.5 rounded-lg text-[10px] font-extrabold bg-sw-orange text-white transition'
+          : 'py-1.5 rounded-lg text-[10px] font-bold text-sw-muted dark:text-zinc-400 transition';
+      });
+
+      ['all', 'veg', 'nonveg'].forEach(k => {
+        const el = document.getElementById(`msf-${k}`);
+        if (!el) return;
+        const active = k === currentMealSlotFilter;
+        el.className = active
+          ? 'px-3 py-1.5 rounded-full text-[11px] font-bold bg-sw-charcoal text-white dark:bg-white dark:text-sw-charcoal flex items-center gap-1.5 shrink-0'
+          : 'px-3 py-1.5 rounded-full text-[11px] font-bold border border-sw-border dark:border-sw-darkBorder flex items-center gap-1.5 shrink-0';
+      });
+
+      renderMealSlotList();
+    }
+
+    function renderMealSlotList() {
+      const slotData = mealSlotMenus[activeMealSlot] || mealSlotMenus.Breakfast;
+      const listEl = document.getElementById('mealslot-menu-list');
+      if (!listEl) return;
+
+      const filtered = slotData.items.filter(m =>
+        currentMealSlotFilter === 'all' ? true : currentMealSlotFilter === 'veg' ? m.veg : !m.veg
+      );
+
+      listEl.innerHTML = filtered.map(m => {
+        const inCart = cart.find(c => c.id === m.id);
+        return `
+          <div class="py-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="${m.veg ? 'veg-icon' : 'nonveg-icon'}"></span>
+                <span class="text-[10px] font-bold text-sw-yellow">★ ${m.rating}</span>
+                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sw-lightDivider dark:bg-sw-darkBg text-sw-muted dark:text-zinc-400">${activeMealSlot}</span>
+              </div>
+              <h4 class="text-[14px] font-extrabold text-sw-charcoal dark:text-white mt-1">${m.name}</h4>
+              <div class="text-[13px] font-bold text-sw-charcoal dark:text-zinc-200">₹${m.price}</div>
+              <p class="text-[11px] text-sw-muted dark:text-zinc-400 mt-0.5 line-clamp-2">${m.desc}</p>
+              <button onclick="openMealSlotCustomizer('${activeMealSlot}', '${m.id}')" class="mt-1 text-[10px] font-bold text-sw-orange underline">Customize • Zero-Waste Sides</button>
+            </div>
+            <div class="shrink-0 flex flex-col items-center">
+              ${inCart ? `
+                <div class="w-24 h-9 rounded-lg border border-sw-green bg-white dark:bg-sw-darkCard flex items-center justify-between px-2 text-sw-green font-extrabold text-[14px] swiggy-shadow">
+                  <button onclick="changeMealSlotQty('${activeMealSlot}', '${m.id}', -1)" class="px-1">−</button>
+                  <span>${inCart.qty}</span>
+                  <button onclick="changeMealSlotQty('${activeMealSlot}', '${m.id}', 1)" class="px-1">+</button>
+                </div>
+              ` : `
+                <button onclick="addMealSlotItemToCart('${activeMealSlot}', '${m.id}')" class="w-24 h-9 rounded-lg border border-sw-green/50 bg-white dark:bg-sw-darkCard text-sw-green font-extrabold text-[13px] swiggy-shadow hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition">
+                  ADD
+                </button>
+              `}
+              <span class="text-[9px] text-sw-muted dark:text-zinc-500 mt-1">Tracks ${activeMealSlot}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function recordSlotExpense(slot, amount) {
+      if (studentWalletBalance >= amount) {
+        studentWalletBalance -= amount;
+      }
+      if (studentExpenses.week.categories[slot] !== undefined) {
+        studentExpenses.week.categories[slot] += amount;
+      }
+      if (studentExpenses.month.categories[slot] !== undefined) {
+        studentExpenses.month.categories[slot] += amount;
+      }
+      renderStudentSection();
+    }
+
+    function addMealSlotItemToCart(slot, id) {
+      const slotData = mealSlotMenus[slot];
+      const item = slotData?.items.find(m => m.id === id);
+      if (!item) return;
+      const existing = cart.find(c => c.id === item.id);
+      if (existing) existing.qty++;
+      else cart.push({ id: item.id, name: `${item.name} (${slot})`, price: item.price, qty: 1, meta: `${slot} Menu • Zero-Waste`, slot });
+      recordSlotExpense(slot, item.price);
+      updateCartUI();
+      renderMealSlotList();
+      renderMenu();
+      showToast(`Added ${item.name} to cart (${slot} spend updated)`);
+    }
+
+    function changeMealSlotQty(slot, id, delta) {
+      const slotData = mealSlotMenus[slot];
+      const item = slotData?.items.find(m => m.id === id);
+      const idx = cart.findIndex(c => c.id === id);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (delta > 0 && item) {
+        recordSlotExpense(slot, item.price);
+      }
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      updateCartUI();
+      renderMealSlotList();
+      renderMenu();
+    }
+
+    function openMealSlotCustomizer(slot, id) {
+      const slotData = mealSlotMenus[slot];
+      const item = slotData?.items.find(m => m.id === id);
+      if (!item) return;
+      activeMenuItem = { ...item, slot };
+      document.getElementById('cust-title').textContent = `${item.name} • ${slot}`;
+      document.getElementById('cust-sub').textContent = `₹${item.price} • Tracks ${slot} Expense`;
+      document.getElementById('cust-diet-icon').className = item.veg ? 'veg-icon' : 'nonveg-icon';
+      document.getElementById('cust-sides').innerHTML = item.sides.map((s, idx) => `
+        <label class="flex items-center justify-between p-2.5 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg cursor-pointer">
+          <span class="font-semibold text-sw-charcoal dark:text-zinc-200">${s}</span>
+          <input type="checkbox" class="side-chk accent-[#1BA672] w-4 h-4" value="${s}" ${idx === 0 ? 'checked' : ''}>
+        </label>
+      `).join('');
+      document.getElementById('customizer-modal').classList.remove('hidden');
+    }
+
+    function addToGroupOrder() {
+      groupOrderMembers += 1;
+      const membersEl = document.getElementById('group-order-members');
+      if (membersEl) membersEl.textContent = groupOrderMembers;
+      cart.push({ id: `grp-${Date.now()}`, name: 'Group Bucket Biryani (Hostel)', price: 149, qty: 1, meta: `Group Code: ${groupOrderCode} • ₹0 Fee` });
+      updateCartUI();
+      showToast(`Added to Group Order ${groupOrderCode}! (${groupOrderMembers} joined)`);
+    }
+
+    function shareGroupOrderLink() {
+      const text = `Join my Swiggy Hostel Group Order (${groupOrderCode}) for ₹0 delivery!`;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(`Copied invite for ${groupOrderCode}!`);
+    }
+
+    const orderHistory = [
+      { id: '#SWG-8841', title: 'Masala Dosa + Sambar Only', total: 115, date: 'Yesterday' },
+      { id: '#IM-3012', title: 'Instamart Maggi & Cold Brew', total: 143, date: '3 days ago' }
+    ];
+
+    function renderInstamart() {
+      const el = document.getElementById('instamart-lane');
+      if (!el) return;
+      el.innerHTML = instamartItems.map(item => `
+        <div class="p-2 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg flex flex-col justify-between gap-1.5">
+          <div class="text-center text-2xl">${item.emoji}</div>
+          <div class="text-[10px] font-extrabold text-sw-charcoal dark:text-white leading-tight line-clamp-2">${item.name}</div>
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold text-sw-orange">₹${item.price}</span>
+            <button onclick="addInstamartItem('${item.id}')" class="px-2 py-0.5 rounded bg-sw-green text-white text-[9px] font-extrabold">ADD</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addInstamartItem(id) {
+      const it = instamartItems.find(x => x.id === id);
+      if (!it) return;
+      const ex = cart.find(c => c.id === it.id);
+      if (ex) ex.qty++;
+      else cart.push({ id: it.id, name: `${it.name} (Instamart)`, price: it.price, qty: 1, meta: '10-Min Hostel Drop' });
+      updateCartUI();
+      showToast(`Added ${it.name} from Instamart`);
+    }
+
+    function openAccountModal() {
+      renderAccountModal();
+      document.getElementById('account-modal').classList.remove('hidden');
+    }
+
+    function openStudentPage() {
+      renderStudentSection();
+      switchTab('student');
+    }
+
+    function closeAccountModal() {
+      document.getElementById('account-modal').classList.add('hidden');
+    }
+
+    function applyDineCashBonus() {
+      dineCashBalance += 50;
+      renderAccountModal();
+      renderStudentSection();
+      showToast('+₹50 Student Rewards DineCash credited!');
+    }
+
+    function reorderPastOrder(id) {
+      const ord = orderHistory.find(o => o.id === id);
+      if (!ord) return;
+      cart.push({ id: ord.id, name: ord.title, price: ord.total, qty: 1, meta: '1-Tap Reorder' });
+      updateCartUI();
+      closeAccountModal();
+      showToast(`Reordered ${ord.title}`);
+    }
+
+    function renderAccountModal() {
+      const activeLbl = document.getElementById('account-active-coupon-label');
+      if (activeLbl) {
+        if (appliedCoupon) {
+          activeLbl.textContent = `Active Offer: ${appliedCoupon.code} (₹${appliedCoupon.discount} OFF)`;
+        } else {
+          activeLbl.textContent = `Available Offer: ${normalCoupon.code} (₹${normalCoupon.discount} OFF)`;
+        }
+      }
+      const list = document.getElementById('order-history-list');
+      if (!list) return;
+      list.innerHTML = orderHistory.map(o => `
+        <div class="p-2.5 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg flex items-center justify-between gap-2">
+          <div>
+            <div class="font-extrabold text-sw-charcoal dark:text-white">${o.title}</div>
+            <div class="text-[10px] text-sw-muted dark:text-zinc-400">${o.id} • ${o.date} • ₹${o.total}</div>
+          </div>
+          <button onclick="reorderPastOrder('${o.id}')" class="px-2.5 py-1 rounded-lg bg-sw-orange text-white text-[10px] font-extrabold">Reorder</button>
+        </div>
+      `).join('');
+    }
+
+    const menuItems = [
+      { id: 'm1', name: 'Masala Dosa', price: 115, veg: true, rating: '4.7', desc: 'Crispy golden roast dosa served with customizable sides.', sides: ['Sambar', 'Coconut Chutney', 'Kara Chutney'] },
+      { id: 'm2', name: 'Ghee Podi Idli (14 pcs)', price: 129, veg: true, rating: '4.6', desc: 'Mini button idlis tossed in aromatic gunpowder & pure ghee.', sides: ['Hot Sambar', 'Coconut Chutney', 'Mint Chutney'] },
+      { id: 'm3', name: 'Student Chicken Biryani', price: 149, veg: false, rating: '4.5', desc: 'Seeraga samba biryani sized for hostel dinners.', sides: ['Onion Raita', 'Brinjal Salna', 'Boiled Egg'] },
+      { id: 'm4', name: 'Paneer Protein Rice Bowl', price: 139, veg: true, rating: '4.8', desc: '28g protein grilled paneer over herbed jeera rice.', sides: ['Mint Yogurt', 'Cucumber Salad', 'Roasted Peanuts'] }
+    ];
+
+    const friendsData = [
+      { id: 1, name: 'Arjun', budget: 150, veg: false, paid: true, pct: 25 },
+      { id: 2, name: 'Priya', budget: 130, veg: true, paid: false, pct: 25 },
+      { id: 3, name: 'Karthik', budget: 160, veg: false, paid: false, pct: 25 },
+      { id: 4, name: 'Sneha', budget: 120, veg: true, paid: true, pct: 25 }
+    ];
+
+    const dineoutVenues = [
+      { id: 'v1', name: 'Adyar Ananda & Bistro', discount: 20, tables: 4, dist: '650m walk', vegOnly: true, vegFriendly: true, minPool: 350, rating: '4.6' },
+      { id: 'v2', name: 'Dindigul Campus Kitchen', discount: 15, tables: 2, dist: '1.1 km • Auto', vegOnly: false, vegFriendly: true, minPool: 400, rating: '4.4' },
+      { id: 'v3', name: 'Guindy Grill House', discount: 25, tables: 5, dist: '1.8 km • Auto', vegOnly: false, vegFriendly: true, minPool: 520, rating: '4.5' },
+      { id: 'v4', name: 'Sangeetha Dineout Lounge', discount: 15, tables: 6, dist: '500m walk', vegOnly: true, vegFriendly: true, minPool: 300, rating: '4.7' }
+    ];
+
+    const splitDishes = [
+      { id: 'sd1', name: 'Paneer Butter Masala', price: 240, assigned: [2, 4] },
+      { id: 'sd2', name: 'Chicken Biryani', price: 280, assigned: [1, 3] },
+      { id: 'sd3', name: 'Cold Coffee (x2)', price: 180, assigned: [1, 2] },
+      { id: 'sd4', name: 'Garlic Naan Basket', price: 160, assigned: [1, 2, 3, 4] }
+    ];
+
+    let selectedVenueId = 'v1';
+    let splitMode = 'equal';
+    let bookedTablePass = null;
+    let currentTabName = 'home';
+    let careTicketId = 'TKT-9042';
+    const disputesData = [
+      { id: '#SWG-8841', label: 'Extra Chutney Missing', status: 'Resolved • ₹25 DineCash', color: 'text-sw-green', stage: 4, orderId: '#SWG-8841' },
+      { id: '#DN-4419', label: 'Dineout Table Hold Query', status: 'Agent Assigned (35s)', color: 'text-sw-orange', stage: 2, orderId: '#DN-4419' }
+    ];
+
+    const ticketStages = [
+      { title: 'Ticket Raised', desc: 'Your complaint has been logged in our campus desk.' },
+      { title: 'Under Review', desc: 'Checking order logs, seal photo & kitchen timestamps.' },
+      { title: 'Agent Assigned', desc: 'Priority Chennai Care specialist assigned to your ticket.' },
+      { title: 'Resolution Proposed', desc: 'Refund or replacement option prepared for your approval.' },
+      { title: 'Resolved', desc: 'Ticket closed. Thank you for helping us improve!' }
+    ];
+
+    const refundStages = [
+      { title: 'Refund Requested', desc: 'Initiated for your complaint ticket.' },
+      { title: 'Verification Complete', desc: 'Item log & merchant confirmation verified.' },
+      { title: 'Bank/UPI Initiated', desc: 'Transfer sent via instant IMPS/UPI rail.' },
+      { title: 'Credited to Account', desc: 'Amount successfully credited to your balance.' }
+    ];
+
+    const refundModes = [
+      { label: 'UPI (Instant)', eta: '2 mins' },
+      { label: 'Swiggy Money', eta: 'Instant' },
+      { label: 'DineCash (+10% Bonus)', eta: 'Instant' }
+    ];
+
+    let activeTicketIndex = 1;
+    let refundStageIndex = 1;
+    let refundModeIndex = 0;
+
+    function submitComplaintTicket() {
+      const catEl = document.getElementById('ticket-category');
+      const orderEl = document.getElementById('ticket-order-id');
+      const descEl = document.getElementById('ticket-description');
+
+      const category = catEl ? catEl.value : 'General Issue';
+      const orderId = (orderEl?.value || '#SWG-8841').trim();
+      const desc = (descEl?.value || '').trim();
+
+      if (!desc) {
+        showToast('Please describe the issue before submitting.');
+        if (descEl) descEl.focus();
+        return;
+      }
+
+      const newId = 'TKT-' + Math.floor(1000 + Math.random() * 9000);
+      careTicketId = newId;
+      disputesData.unshift({
+        id: newId,
+        label: category,
+        desc,
+        orderId,
+        status: 'Open • Under Review',
+        color: 'text-sw-orange',
+        stage: 1
+      });
+
+      const careTicketEl = document.getElementById('care-ticket-id');
+      if (careTicketEl) careTicketEl.textContent = newId;
+      const modalTicketEl = document.getElementById('modal-ticket-id');
+      if (modalTicketEl) modalTicketEl.textContent = newId;
+
+      if (descEl) descEl.value = '';
+      activeTicketIndex = 0;
+      renderDisputes();
+      showToast(`Ticket ${newId} raised! Status: Open • Under Review`);
+    }
+
+    function openTicketProgressModal(idx) {
+      if (typeof idx === 'number' && disputesData[idx]) {
+        activeTicketIndex = idx;
+      } else if (!disputesData[activeTicketIndex]) {
+        activeTicketIndex = 0;
+      }
+      renderTicketProgressModal();
+      document.getElementById('ticket-progress-modal').classList.remove('hidden');
+    }
+
+    function closeTicketProgressModal() {
+      document.getElementById('ticket-progress-modal').classList.add('hidden');
+    }
+
+    function renderTicketProgressModal() {
+      const ticket = disputesData[activeTicketIndex] || disputesData[0];
+      if (!ticket) return;
+      const currentStage = Math.min(ticketStages.length - 1, Math.max(0, ticket.stage ?? 0));
+
+      document.getElementById('tp-modal-title').textContent = `Ticket ${ticket.id}`;
+      document.getElementById('tp-category-label').textContent = ticket.label;
+      document.getElementById('tp-order-label').textContent = `Order ${ticket.orderId || ticket.id} • SLA: 2 mins`;
+      document.getElementById('tp-stage-badge').textContent = `Step ${currentStage + 1}/${ticketStages.length}`;
+
+      document.getElementById('tp-steps-list').innerHTML = ticketStages.map((s, i) => {
+        const done = i < currentStage;
+        const active = i === currentStage;
+        const dotClass = done
+          ? 'bg-sw-green text-white border-sw-green'
+          : active
+            ? 'bg-sw-orange text-white border-sw-orange ring-4 ring-orange-100 dark:ring-orange-500/20'
+            : 'bg-white dark:bg-sw-darkBg text-sw-muted border-sw-border dark:border-sw-darkBorder';
+        const lineClass = i < currentStage ? 'bg-sw-green' : 'bg-sw-border dark:bg-sw-darkBorder';
+        return `
+          <div class="flex gap-3">
+            <div class="flex flex-col items-center">
+              <div class="w-6 h-6 rounded-full border-2 flex items-center justify-center text-[10px] font-extrabold shrink-0 ${dotClass}">
+                ${done ? '✓' : i + 1}
+              </div>
+              ${i < ticketStages.length - 1 ? `<div class="w-0.5 flex-1 min-h-[22px] my-1 ${lineClass}"></div>` : ''}
+            </div>
+            <div class="pb-1">
+              <div class="text-[12px] font-extrabold ${active ? 'text-sw-orange' : done ? 'text-sw-charcoal dark:text-white' : 'text-sw-muted dark:text-zinc-500'}">${s.title}</div>
+              <div class="text-[10px] text-sw-muted dark:text-zinc-400 mt-0.5">${s.desc}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function advanceTicketStage() {
+      const ticket = disputesData[activeTicketIndex];
+      if (!ticket) return;
+      if ((ticket.stage ?? 0) < ticketStages.length - 1) {
+        ticket.stage = (ticket.stage ?? 0) + 1;
+        ticket.status = ticketStages[ticket.stage].title;
+        ticket.color = ticket.stage === ticketStages.length - 1 ? 'text-sw-green' : 'text-sw-orange';
+        renderDisputes();
+        renderTicketProgressModal();
+        showToast(`Ticket ${ticket.id} moved to: ${ticket.status}`);
+      } else {
+        showToast('Ticket is already Resolved!');
+      }
+    }
+
+    function resetTicketStage() {
+      const ticket = disputesData[activeTicketIndex];
+      if (!ticket) return;
+      ticket.stage = 0;
+      ticket.status = 'Open • Under Review';
+      ticket.color = 'text-sw-orange';
+      renderDisputes();
+      renderTicketProgressModal();
+      showToast(`Ticket ${ticket.id} reset to Ticket Raised`);
+    }
+
+    function openRefundProgressModal() {
+      renderRefundProgressModal();
+      document.getElementById('refund-progress-modal').classList.remove('hidden');
+    }
+
+    function closeRefundProgressModal() {
+      document.getElementById('refund-progress-modal').classList.add('hidden');
+    }
+
+    function renderRefundProgressModal() {
+      const mode = refundModes[refundModeIndex];
+      const amount = mode.label.includes('DineCash') ? 127 : 115;
+      document.getElementById('rp-amount').textContent = `₹${amount}`;
+      document.getElementById('rp-mode').textContent = `Mode: ${mode.label} • ETA: ${mode.eta}`;
+      document.getElementById('rp-stage-badge').textContent = `Step ${refundStageIndex + 1}/${refundStages.length}`;
+
+      document.getElementById('rp-steps-list').innerHTML = refundStages.map((s, i) => {
+        const done = i < refundStageIndex;
+        const active = i === refundStageIndex;
+        const dotClass = done
+          ? 'bg-sw-green text-white border-sw-green'
+          : active
+            ? 'bg-emerald-500 text-white border-emerald-500 ring-4 ring-emerald-100 dark:ring-emerald-500/20'
+            : 'bg-white dark:bg-sw-darkBg text-sw-muted border-sw-border dark:border-sw-darkBorder';
+        const lineClass = i < refundStageIndex ? 'bg-sw-green' : 'bg-sw-border dark:bg-sw-darkBorder';
+        return `
+          <div class="flex gap-3">
+            <div class="flex flex-col items-center">
+              <div class="w-6 h-6 rounded-full border-2 flex items-center justify-center text-[10px] font-extrabold shrink-0 ${dotClass}">
+                ${done ? '✓' : i + 1}
+              </div>
+              ${i < refundStages.length - 1 ? `<div class="w-0.5 flex-1 min-h-[22px] my-1 ${lineClass}"></div>` : ''}
+            </div>
+            <div class="pb-1">
+              <div class="text-[12px] font-extrabold ${active ? 'text-sw-green' : done ? 'text-sw-charcoal dark:text-white' : 'text-sw-muted dark:text-zinc-500'}">${s.title}</div>
+              <div class="text-[10px] text-sw-muted dark:text-zinc-400 mt-0.5">${s.desc}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function advanceRefundStage() {
+      if (refundStageIndex < refundStages.length - 1) {
+        refundStageIndex += 1;
+        renderRefundProgressModal();
+        showToast(`Refund status: ${refundStages[refundStageIndex].title}`);
+      } else {
+        refundStageIndex = 0;
+        renderRefundProgressModal();
+        showToast('Refund tracker reset to Refund Requested');
+      }
+    }
+
+    function switchRefundMode() {
+      refundModeIndex = (refundModeIndex + 1) % refundModes.length;
+      renderRefundProgressModal();
+      showToast(`Refund mode switched to ${refundModes[refundModeIndex].label}`);
+    }
+
+    const copilotTabContext = {
+      home: { label: 'Home • CampusDrop', chips: ['How does ₹0 batch fee work?', 'Activate Student Meal Pass', 'Report hostel drop issue'] },
+      student: { label: 'Student Hub • Wallet & Tracker', chips: ['Top up Student Wallet', 'Reduce monthly food spend', 'Order breakfast combo'] },
+      mealslot: { label: 'Meal Slot Menu • Quick Select', chips: ['Compare veg combos', 'Track my daily budget', 'Zero-waste cutlery tip'] },
+      menu: { label: 'Menu • Zero-Waste', chips: ['Skip chutney to cut waste', 'Filter high-protein veg', 'Ask for extra plates'] },
+      splitdine: { label: 'Split & Dine • Squad', chips: ['Explain Item-Wise split', 'Birthday treat 50% setup', 'Dineout UPI dispute help'] },
+      track: { label: 'Track • Verification', chips: ['Parcel photo check', 'Claim LATE40 coupon', '24/7 rider helpline'] },
+      aihelp: { label: 'Customer Service • 24/7 Care', chips: ['Escalate to human agent', 'Instant UPI refund status', '₹150 dinner combo'] }
+    };
+
+    function switchTab(tabName) {
+      currentTabName = tabName;
+      if (tabName === 'student' || tabName === 'mealslot') {
+        isStudentContext = true;
+      } else if (tabName === 'home') {
+        isStudentContext = false;
+      }
+      ['home', 'student', 'mealslot', 'menu', 'splitdine', 'track', 'aihelp'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName || ((tabName === 'student' || tabName === 'mealslot') && btn.dataset.tab === 'home');
+        btn.classList.toggle('text-sw-orange', active);
+        btn.classList.toggle('text-sw-muted', !active);
+        btn.classList.toggle('dark:text-zinc-400', !active);
+      });
+      const fab = document.getElementById('copilot-fab');
+      if (fab) fab.classList.toggle('hidden', tabName === 'aihelp');
+      updateCopilotContextBadge();
+      syncCouponButtons();
+      document.getElementById('main-scroll').scrollTop = 0;
+    }
+
+    function updateCopilotContextBadge() {
+      const ctx = copilotTabContext[currentTabName] || copilotTabContext.home;
+      const badge = document.getElementById('support-context-badge');
+      if (badge) badge.textContent = `Context: ${ctx.label}`;
+      const chipsEl = document.getElementById('copilot-chips');
+      if (chipsEl) {
+        chipsEl.innerHTML = ctx.chips.map(c => `<button onclick="sendCopilotPrompt('${c.replace(/'/g, "\\'")}')" class="shrink-0 px-2.5 py-1 rounded-full bg-orange-50 dark:bg-orange-500/15 text-sw-orange border border-sw-orange/25 text-[10px] font-bold">${c}</button>`).join('');
+      }
+    }
+
+    function openSupportModal(mode = 'copilot') {
+      updateCopilotContextBadge();
+      setSupportModalMode(mode);
+      document.getElementById('support-modal').classList.remove('hidden');
+    }
+
+    function closeSupportModal() {
+      document.getElementById('support-modal').classList.add('hidden');
+    }
+
+    function setSupportModalMode(mode) {
+      const isCopilot = mode === 'copilot';
+      document.getElementById('support-view-copilot').classList.toggle('hidden', !isCopilot);
+      document.getElementById('support-view-care').classList.toggle('hidden', isCopilot);
+      document.getElementById('sm-tab-copilot').className = isCopilot
+        ? 'py-1.5 rounded-xl text-[11px] font-extrabold bg-sw-orange text-white'
+        : 'py-1.5 rounded-xl text-[11px] font-bold bg-sw-lightDivider dark:bg-sw-darkBg text-sw-muted dark:text-zinc-400';
+      document.getElementById('sm-tab-care').className = !isCopilot
+        ? 'py-1.5 rounded-xl text-[11px] font-extrabold bg-sw-green text-white'
+        : 'py-1.5 rounded-xl text-[11px] font-bold bg-sw-lightDivider dark:bg-sw-darkBg text-sw-muted dark:text-zinc-400';
+    }
+
+    function sendCopilotPrompt(text) {
+      document.getElementById('copilot-input').value = text;
+      sendCopilotMessage();
+    }
+
+    function sendCopilotMessage() {
+      const inp = document.getElementById('copilot-input');
+      const q = inp.value.trim();
+      if (!q) return;
+      const box = document.getElementById('copilot-messages');
+      box.innerHTML += `<div class="ml-auto p-2.5 rounded-2xl rounded-tr-sm bg-sw-orange text-white max-w-[88%] font-medium">${q}</div>`;
+      inp.value = '';
+      const ctx = copilotTabContext[currentTabName] || copilotTabContext.home;
+      const lower = q.toLowerCase();
+      let reply = `On <strong>${ctx.label}</strong>: Swiggy MCP verified your session. Need a refund or live agent? Tap <strong>24/7 Care Desk</strong> above.`;
+      if (lower.includes('batch') || lower.includes('pass') || lower.includes('₹0')) {
+        reply = 'Hostel drops hit <strong>₹0 delivery</strong> at 6/6 students or with Student Meal Pass active.';
+      } else if (lower.includes('split') || lower.includes('treat') || lower.includes('dineout')) {
+        reply = 'Use <strong>Item-Wise</strong> for exact dishes or <strong>Custom %</strong> for a 50% birthday treat, then copy the WhatsApp reminder.';
+      } else if (lower.includes('refund') || lower.includes('agent') || lower.includes('dispute')) {
+        reply = `Ticket <strong>${careTicketId}</strong> is prioritized. Instant UPI refunds clear in ~2 mins.`;
+      }
+      setTimeout(() => {
+        box.innerHTML += `<div class="p-2.5 rounded-2xl rounded-tl-sm bg-sw-lightDivider dark:bg-sw-darkBg text-sw-charcoal dark:text-zinc-200 max-w-[90%]">${reply}</div>`;
+        box.scrollTop = box.scrollHeight;
+      }, 250);
+    }
+
+    function copyPriorityHelpline() {
+      const ta = document.createElement('textarea');
+      ta.value = `Swiggy 24/7 Priority Helpline: 1800-123-SWIGGY (Ticket: ${careTicketId})`;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Copied 24/7 helpline & ticket ID!');
+    }
+
+    function escalateToHumanAgent() {
+      careTicketId = 'TKT-' + Math.floor(1000 + Math.random() * 9000);
+      const careTicketEl = document.getElementById('care-ticket-id');
+      if (careTicketEl) careTicketEl.textContent = careTicketId;
+      const modalTicketEl = document.getElementById('modal-ticket-id');
+      if (modalTicketEl) modalTicketEl.textContent = careTicketId;
+      const qEl = document.getElementById('agent-queue-status');
+      if (qEl) qEl.textContent = 'Connected: Priya M. (Chennai Care)';
+      disputesData.unshift({ id: careTicketId, label: `Escalation (${currentTabName})`, status: 'Live Agent Active', color: 'text-sw-green' });
+      renderDisputes();
+      showToast(`Connected to 24/7 agent (${careTicketId})`);
+    }
+
+    function renderDisputes() {
+      const el = document.getElementById('dispute-tracker-list');
+      if (!el) return;
+      el.innerHTML = disputesData.map((d, idx) => `
+        <div class="p-2.5 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-extrabold text-sw-charcoal dark:text-white truncate">${d.id} • ${d.label}</div>
+            <div class="text-[10px] font-bold ${d.color}">${d.status}</div>
+          </div>
+          <button onclick="openTicketProgressModal(${idx})" class="px-2.5 py-1 rounded-lg bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder text-[10px] font-bold shrink-0 hover:border-sw-orange transition">Track</button>
+        </div>
+      `).join('');
+    }
+
+    function toggleFriendVeg(id) {
+      const f = friendsData.find(x => x.id === id);
+      if (f) f.veg = !f.veg;
+      renderSplitDineAll();
+    }
+
+    function updateFriendBudget(id, val) {
+      const f = friendsData.find(x => x.id === id);
+      if (f) f.budget = parseInt(val, 10);
+      renderFriends();
+      renderVenues();
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      showToast(isDark ? 'Dark mode enabled' : 'Light mode enabled');
+    }
+
+    function toggleMealPass() {
+      mealPassActive = !mealPassActive;
+      const dot = document.getElementById('header-pass-dot');
+      const status = document.getElementById('pass-banner-status');
+      const btn = document.getElementById('pass-toggle-btn');
+      if (dot) dot.className = `w-1.5 h-1.5 rounded-full ${mealPassActive ? 'bg-sw-green' : 'bg-sw-muted/40'}`;
+      if (status) status.textContent = mealPassActive ? '₹0 Delivery (1–5 km) • Active' : '₹0 Delivery (1–5 km) • Locked';
+      if (btn) btn.textContent = mealPassActive ? 'Active' : 'Activate';
+      renderDrops();
+      updateCartUI();
+      showToast(mealPassActive ? 'Student Meal Pass activated!' : 'Student Meal Pass paused');
+    }
+
+    function handleSearch() {
+      const q = (document.getElementById('global-search')?.value || '').trim();
+      switchTab('menu');
+      if (q) showToast(`Showing campus menu for "${q}"`);
+    }
+
+    function renderFriends() {
+      const total = friendsData.reduce((s, f) => s + f.budget, 0);
+      const totalEl = document.getElementById('squad-total-budget');
+      const listEl = document.getElementById('friends-list');
+      if (totalEl) totalEl.textContent = `₹${total}`;
+      if (!listEl) return;
+      listEl.innerHTML = friendsData.map(f => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-sw-orange text-white text-xs font-extrabold flex items-center justify-center">${f.name[0]}</div>
+            <span class="text-[12px] font-bold text-sw-charcoal dark:text-white">${f.name}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="toggleFriendVeg(${f.id})" class="px-2 py-1 rounded-lg border border-sw-border dark:border-sw-darkBorder bg-white dark:bg-sw-darkCard flex items-center gap-1 text-[10px] font-bold">
+              <span class="${f.veg ? 'veg-icon' : 'nonveg-icon'}"></span>${f.veg ? 'Veg' : 'Non-Veg'}
+            </button>
+            <input type="range" min="100" max="250" step="10" value="${f.budget}" oninput="updateFriendBudget(${f.id}, this.value)" class="w-16 accent-[#FC8019]"/>
+            <span class="text-[11px] font-extrabold w-9 text-right">₹${f.budget}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderVenues() {
+      const totalPool = friendsData.reduce((s, f) => s + f.budget, 0);
+      const hasVeg = friendsData.some(f => f.veg);
+      document.getElementById('venue-diet-badge').textContent = hasVeg ? 'Pure Veg / Veg-Friendly' : 'All Cuisines';
+
+      const matched = dineoutVenues.filter(v => totalPool >= v.minPool && (!hasVeg || v.vegFriendly));
+      const list = matched.length ? matched : dineoutVenues;
+
+      document.getElementById('venues-list').innerHTML = list.map(v => {
+        const active = v.id === selectedVenueId;
+        return `
+          <button onclick="selectVenue('${v.id}')" class="w-full text-left p-2.5 rounded-xl border transition ${active ? 'border-sw-orange bg-orange-50/70 dark:bg-orange-500/10' : 'border-sw-border dark:border-sw-darkBorder bg-sw-lightDivider/50 dark:bg-sw-darkBg'}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[13px] font-extrabold text-sw-charcoal dark:text-white truncate">${v.name}</div>
+                <div class="text-[10px] font-semibold text-sw-muted dark:text-zinc-400 mt-0.5">${v.dist} • ${v.tables} tables left ${v.vegOnly ? '• Pure Veg' : '• Veg-Friendly'}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="inline-block bg-sw-green text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded">${v.discount}% OFF</span>
+                <div class="text-[10px] font-bold text-sw-charcoal dark:text-zinc-300 mt-0.5">★ ${v.rating}</div>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectVenue(id) {
+      selectedVenueId = id;
+      const v = dineoutVenues.find(x => x.id === id);
+      if (v) document.getElementById('active-venue-label').textContent = v.name;
+      renderSplitDineAll();
+    }
+
+    function findBestDineoutMatch() {
+      const totalPool = friendsData.reduce((s, f) => s + f.budget, 0);
+      const candidates = dineoutVenues.filter(v => totalPool >= v.minPool).sort((a, b) => b.discount - a.discount);
+      if (candidates.length) selectedVenueId = candidates[0].id;
+      const v = dineoutVenues.find(x => x.id === selectedVenueId);
+      document.getElementById('active-venue-label').textContent = v.name;
+      renderSplitDineAll();
+      showToast(`Best match: ${v.name} (${v.discount}% OFF)!`);
+    }
+
+    function setSplitMode(mode) {
+      splitMode = mode;
+      ['equal', 'item', 'custom'].forEach(m => {
+        const el = document.getElementById(`sm-${m}`);
+        const active = m === mode;
+        el.className = active
+          ? 'py-1.5 rounded-lg text-[11px] font-extrabold bg-white dark:bg-sw-darkCard text-sw-orange shadow-sm transition'
+          : 'py-1.5 rounded-lg text-[11px] font-bold text-sw-muted dark:text-zinc-400 transition';
+      });
+      renderSplitDineAll();
+    }
+
+    function getBillTotals() {
+      const v = dineoutVenues.find(x => x.id === selectedVenueId) || dineoutVenues[0];
+      const subtotal = splitDishes.reduce((s, d) => s + d.price, 0);
+      const dineoutOff = Math.round(subtotal * (v.discount / 100));
+      const studentOff = Math.round((subtotal - dineoutOff) * 0.10);
+      const afterDisc = subtotal - dineoutOff - studentOff;
+      const gst = Math.round(afterDisc * 0.05);
+      const finalTotal = afterDisc + gst;
+      const totalSavings = dineoutOff + studentOff;
+      return { venue: v, subtotal, dineoutOff, studentOff, gst, finalTotal, totalSavings };
+    }
+
+    function getFriendShares() {
+      const { finalTotal, subtotal } = getBillTotals();
+      const shares = {};
+      if (friendsData.length === 0) return shares;
+
+      if (splitMode === 'equal') {
+        const each = Math.floor(finalTotal / friendsData.length);
+        friendsData.forEach(f => { shares[f.id] = each; });
+      } else if (splitMode === 'item') {
+        const raw = {};
+        friendsData.forEach(f => { raw[f.id] = 0; });
+        splitDishes.forEach(d => {
+          const valid = d.assigned.filter(fid => friendsData.some(f => f.id === fid));
+          if (valid.length > 0) {
+            const per = d.price / valid.length;
+            valid.forEach(fid => { raw[fid] += per; });
+          }
+        });
+        const assignedSum = Object.values(raw).reduce((s, v) => s + v, 0);
+        const factor = assignedSum > 0 ? finalTotal / assignedSum : (subtotal > 0 ? finalTotal / subtotal : 1);
+        friendsData.forEach(f => { shares[f.id] = Math.round(raw[f.id] * factor); });
+      } else {
+        const sumPct = friendsData.reduce((s, f) => s + (f.pct || 0), 0) || 100;
+        friendsData.forEach(f => { shares[f.id] = Math.round((finalTotal * ((f.pct || 0) / sumPct))); });
+      }
+
+      // Normalize rounding drift so individual UPI shares sum exactly to finalTotal
+      const currentSum = friendsData.reduce((s, f) => s + (shares[f.id] || 0), 0);
+      const remainder = finalTotal - currentSum;
+      if (remainder !== 0) {
+        shares[friendsData[0].id] = Math.max(0, (shares[friendsData[0].id] || 0) + remainder);
+      }
+      return shares;
+    }
+
+    function toggleDishAssign(dishId, friendId) {
+      const d = splitDishes.find(x => x.id === dishId);
+      if (!d) return;
+      if (d.assigned.includes(friendId)) d.assigned = d.assigned.filter(id => id !== friendId);
+      else d.assigned.push(friendId);
+      renderSplitDineAll();
+    }
+
+    function setBirthdayTreat(friendId) {
+      const restPct = Math.floor(50 / Math.max(1, friendsData.length - 1));
+      friendsData.forEach(f => {
+        f.pct = f.id === friendId ? 50 : restPct;
+      });
+      renderSplitDineAll();
+      showToast('Birthday Treat Mode: 50% covered!');
+    }
+
+    function updateFriendPct(friendId, val) {
+      const f = friendsData.find(x => x.id === friendId);
+      if (f) f.pct = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+      renderSavingsAndUPI();
+    }
+
+    function renderSplitModePanel() {
+      const panel = document.getElementById('split-mode-panel');
+      const shares = getFriendShares();
+
+      if (splitMode === 'equal') {
+        const { finalTotal } = getBillTotals();
+        const avg = friendsData.length ? Math.round(finalTotal / friendsData.length) : 0;
+        panel.innerHTML = `
+          <div class="p-3 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg text-center">
+            <div class="text-[11px] font-semibold text-sw-muted dark:text-zinc-400">Final discounted bill divided equally</div>
+            <div class="text-[20px] font-extrabold text-sw-orange mt-0.5">₹${avg} <span class="text-[12px] text-sw-charcoal dark:text-zinc-200">/ person</span></div>
+          </div>
+        `;
+      } else if (splitMode === 'item') {
+        panel.innerHTML = splitDishes.map(d => `
+          <div class="p-2.5 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg space-y-1.5">
+            <div class="flex justify-between font-bold text-sw-charcoal dark:text-white">
+              <span>${d.name}</span>
+              <span class="text-sw-orange">₹${d.price}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${friendsData.map(f => {
+                const on = d.assigned.includes(f.id);
+                return `<button onclick="toggleDishAssign('${d.id}', ${f.id})" class="px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${on ? 'bg-sw-orange text-white border-sw-orange' : 'bg-white dark:bg-sw-darkCard text-sw-muted border-sw-border dark:border-sw-darkBorder'}">${f.name}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `).join('');
+      } else {
+        const sumPct = friendsData.reduce((s, f) => s + (f.pct || 0), 0);
+        panel.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="setBirthdayTreat(${friendsData[0].id})" class="px-2.5 py-1 rounded-full bg-orange-50 dark:bg-orange-500/15 text-sw-orange border border-sw-orange/30 text-[10px] font-extrabold">
+              🎉 ${friendsData[0].name} Birthday Treat (50%)
+            </button>
+            <span class="text-[10px] font-bold text-sw-muted">Total: ${sumPct}%</span>
+          </div>
+          <div class="space-y-2">
+            ${friendsData.map(f => `
+              <div class="flex items-center gap-2 p-2 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg">
+                <span class="font-bold w-16 truncate">${f.name}</span>
+                <input type="range" min="0" max="100" value="${f.pct}" oninput="updateFriendPct(${f.id}, this.value)" class="flex-1 accent-[#FC8019]" />
+                <span class="font-extrabold w-10 text-right">${f.pct}%</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function renderSavingsAndUPI() {
+      const { venue, subtotal, dineoutOff, studentOff, gst, finalTotal, totalSavings } = getBillTotals();
+      const shares = getFriendShares();
+
+      document.getElementById('calc-total-savings').textContent = `You Save ₹${totalSavings}`;
+      document.getElementById('calc-breakdown').innerHTML = `
+        <div class="flex justify-between"><span>Menu Subtotal (${splitDishes.length} dishes)</span><span class="font-bold">₹${subtotal}</span></div>
+        <div class="flex justify-between text-sw-green font-semibold"><span>Dineout Offer (${venue.discount}% OFF)</span><span>−₹${dineoutOff}</span></div>
+        <div class="flex justify-between text-sw-green font-semibold"><span>Student Rewards (Extra 10%)</span><span>−₹${studentOff}</span></div>
+        <div class="flex justify-between text-sw-muted dark:text-zinc-400"><span>GST (5%)</span><span>+₹${gst}</span></div>
+        <div class="flex justify-between border-t border-sw-border dark:border-sw-darkBorder pt-1.5 text-[14px] font-extrabold text-sw-charcoal dark:text-white">
+          <span>Final Payable Bill</span><span class="text-sw-orange">₹${finalTotal}</span>
+        </div>
+      `;
+
+      document.getElementById('upi-tracker-list').innerHTML = friendsData.map(f => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg">
+          <div>
+            <div class="text-[12px] font-bold text-sw-charcoal dark:text-white">${f.name}</div>
+            <div class="text-[11px] font-extrabold text-sw-orange">UPI Share: ₹${shares[f.id] || 0}</div>
+          </div>
+          <button onclick="toggleFriendPaid(${f.id})" class="px-3 py-1 rounded-full text-[10px] font-extrabold border transition ${f.paid ? 'bg-emerald-50 dark:bg-emerald-500/15 text-sw-green border-sw-green/40' : 'bg-white dark:bg-sw-darkCard text-sw-muted border-sw-border dark:border-sw-darkBorder'}">
+            ${f.paid ? '✓ PAID' : 'PENDING'}
+          </button>
+        </div>
+      `).join('');
+
+      const passEl = document.getElementById('reservation-pass');
+      if (bookedTablePass) {
+        passEl.classList.remove('hidden');
+        passEl.innerHTML = `
+          <div class="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider opacity-90">
+            <span>Dineout Table Reserved</span>
+            <span>ID: ${bookedTablePass.id}</span>
+          </div>
+          <div class="text-[14px] font-extrabold">${bookedTablePass.venue}</div>
+          <div class="text-[11px] font-semibold">Today • 8:30 PM • Squad of ${friendsData.length} • Flat ${bookedTablePass.discount}% OFF</div>
+        `;
+      }
+    }
+
+    function toggleFriendPaid(id) {
+      const f = friendsData.find(x => x.id === id);
+      if (f) f.paid = !f.paid;
+      renderSavingsAndUPI();
+    }
+
+    function bookDineoutTable() {
+      const v = dineoutVenues.find(x => x.id === selectedVenueId) || dineoutVenues[0];
+      bookedTablePass = { id: 'DN-' + Math.floor(1000 + Math.random() * 9000), venue: v.name, discount: v.discount };
+      renderSavingsAndUPI();
+      showToast(`Table booked at ${v.name}!`);
+    }
+
+    function copyWhatsAppReminder() {
+      const { venue, finalTotal, totalSavings } = getBillTotals();
+      const shares = getFriendShares();
+      const lines = friendsData.map(f => `- ${f.name}: ₹${shares[f.id] || 0} (${f.paid ? 'PAID ✅' : 'Pending ⏳'})`).join('\n');
+      const text = `Swiggy Dineout Split — ${venue.name}\nFinal Bill: ₹${finalTotal} (Saved ₹${totalSavings}!)\n${lines}\nPay via UPI before dinner!`;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('WhatsApp split reminder copied!');
+    }
+
+    function renderSplitDineAll() {
+      renderFriends();
+      renderVenues();
+      renderSplitModePanel();
+      renderSavingsAndUPI();
+    }
+
+    // =========================================================================
+    // TAB 1: HOME RENDERING
+    // =========================================================================
+    function formatMMSS(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function renderCategories() {
+      document.getElementById('category-lane').innerHTML = categories.map(c => `
+        <button onclick="switchTab('menu')" class="flex flex-col items-center gap-1.5 shrink-0">
+          <div class="w-16 h-16 rounded-full bg-gradient-to-br ${c.bg} flex items-center justify-center text-2xl border border-sw-border dark:border-sw-darkBorder">
+            ${c.emoji}
+          </div>
+          <span class="text-[11px] font-bold text-sw-charcoal dark:text-zinc-200">${c.name}</span>
+        </button>
+      `).join('');
+    }
+
+    function renderDrops() {
+      document.getElementById('drops-container').innerHTML = dropsData.map(d => {
+        const fee = (mealPassActive || d.joined >= d.target) ? 0 : (d.joined >= 4 ? 20 : 40);
+        const pct = Math.min(100, Math.round((d.joined / d.target) * 100));
+        return `
+          <div class="bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder rounded-2xl overflow-hidden swiggy-shadow">
+            <div class="relative h-28 bg-gradient-to-r ${d.grad} p-3 flex items-end justify-between text-white">
+              <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+              <div class="relative z-10">
+                <div class="text-[15px] font-extrabold tracking-tight leading-none">${fee === 0 ? '₹0 DELIVERY • 1–5 KM' : `₹${fee} FEE • JOIN TO DROP`}</div>
+                <div class="text-[11px] font-medium opacity-90 mt-1">${d.item} • ₹${d.price}</div>
+              </div>
+              <div class="relative z-10 text-4xl drop-shadow-md">${d.emoji}</div>
+              <div class="absolute top-2.5 right-2.5 z-10 bg-black/65 backdrop-blur-sm text-white px-2 py-0.5 rounded-lg text-[10px] font-extrabold">
+                Closes in <span id="drop-timer-${d.id}">${formatMMSS(d.secondsLeft)}</span>
+              </div>
+            </div>
+            <div class="p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <h4 class="text-[14px] font-extrabold text-sw-charcoal dark:text-white">${d.name}</h4>
+                <span class="bg-sw-green text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded flex items-center gap-0.5">★ ${d.rating}</span>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-sw-muted dark:text-zinc-400 font-medium">
+                <span>${d.time} • ${d.dist}</span>
+                <span class="font-bold ${fee === 0 ? 'text-sw-green' : 'text-sw-orange'}">${d.joined}/${d.target} students joined</span>
+              </div>
+              <div class="w-full h-1.5 bg-sw-lightDivider dark:bg-sw-darkBg rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300 ${fee === 0 ? 'bg-sw-green' : 'bg-sw-orange'}" style="width:${pct}%"></div>
+              </div>
+              <button onclick="joinDrop('${d.id}')" class="w-full py-2 rounded-xl text-[12px] font-extrabold transition ${d.userJoined ? 'bg-emerald-50 dark:bg-emerald-500/15 text-sw-green border border-sw-green/40' : 'bg-sw-orange hover:bg-sw-orangeDeep text-white'}">
+                ${d.userJoined ? '✓ Joined Hostel Drop' : `Join Drop • Pay ₹${d.price + fee}`}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function joinDrop(id) {
+      const d = dropsData.find(x => x.id === id);
+      if (!d || d.userJoined) return;
+      d.userJoined = true;
+      if (d.joined < d.target) d.joined++;
+      const fee = (mealPassActive || d.joined >= d.target) ? 0 : (d.joined >= 4 ? 20 : 40);
+      cart.push({ id: d.id, name: `${d.item} (Hostel Drop)`, price: d.price, qty: 1, meta: fee === 0 ? '₹0 Delivery' : `₹${fee} Batch Fee` });
+      renderDrops();
+      updateCartUI();
+      showToast(fee === 0 ? 'Joined! ₹0 FREE delivery unlocked.' : `Joined drop! Fee dropped to ₹${fee}`);
+    }
+
+    function renderTieUps() {
+      document.getElementById('tieup-restaurants').innerHTML = tieUpRestaurants.map(r => `
+        <div onclick="switchTab('menu')" class="flex items-center gap-3 cursor-pointer">
+          <div class="w-24 h-24 rounded-2xl bg-gradient-to-br ${r.grad} relative flex items-center justify-center text-3xl shrink-0 overflow-hidden">
+            <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent"></div>
+            <span class="relative z-10">${r.emoji}</span>
+            <span class="absolute bottom-1.5 left-1.5 right-1.5 z-10 text-[9px] font-extrabold text-white text-center leading-tight">${r.offer}</span>
+          </div>
+          <div class="min-w-0">
+            <h4 class="text-[14px] font-extrabold text-sw-charcoal dark:text-white truncate">${r.name}</h4>
+            <div class="flex items-center gap-1.5 text-[11px] font-bold text-sw-charcoal dark:text-zinc-200 mt-0.5">
+              <span class="w-4 h-4 rounded-full bg-sw-green text-white text-[9px] flex items-center justify-center">★</span>
+              <span>${r.rating}</span>
+              <span class="text-sw-muted font-medium">• ${r.time}</span>
+            </div>
+            <p class="text-[11px] text-sw-muted dark:text-zinc-400 truncate mt-0.5">${r.cuisine}</p>
+            <span class="inline-block mt-1 text-[10px] font-bold text-sw-orange bg-orange-50 dark:bg-orange-500/10 px-2 py-0.5 rounded">Tie-Up Partner</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // TAB 2: MENU & CUSTOMIZER DRAWER
+    // =========================================================================
+    function filterMenu(type) {
+      currentMenuFilter = type;
+      ['all', 'veg', 'nonveg'].forEach(k => {
+        const el = document.getElementById(`mf-${k}`);
+        const active = k === type;
+        el.className = active
+          ? 'px-3 py-1.5 rounded-full text-[11px] font-bold bg-sw-charcoal text-white dark:bg-white dark:text-sw-charcoal flex items-center gap-1.5 shrink-0'
+          : 'px-3 py-1.5 rounded-full text-[11px] font-bold border border-sw-border dark:border-sw-darkBorder flex items-center gap-1.5 shrink-0';
+      });
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const filtered = menuItems.filter(m => currentMenuFilter === 'all' ? true : currentMenuFilter === 'veg' ? m.veg : !m.veg);
+      document.getElementById('menu-list').innerHTML = filtered.map(m => {
+        const inCart = cart.find(c => c.id === m.id);
+        return `
+          <div class="py-4 flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="${m.veg ? 'veg-icon' : 'nonveg-icon'}"></span>
+                <span class="text-[10px] font-bold text-sw-yellow">★ ${m.rating}</span>
+              </div>
+              <h4 class="text-[14px] font-extrabold text-sw-charcoal dark:text-white mt-1">${m.name}</h4>
+              <div class="text-[13px] font-bold text-sw-charcoal dark:text-zinc-200">₹${m.price}</div>
+              <p class="text-[11px] text-sw-muted dark:text-zinc-400 mt-1 line-clamp-2">${m.desc}</p>
+              <button onclick="openCustomizer('${m.id}')" class="mt-1.5 text-[10px] font-bold text-sw-orange underline">Customize • Zero-Waste Sides</button>
+            </div>
+            <div class="shrink-0 flex flex-col items-center">
+              ${inCart ? `
+                <div class="w-24 h-9 rounded-lg border border-sw-green bg-white dark:bg-sw-darkCard flex items-center justify-between px-2 text-sw-green font-extrabold text-[14px] swiggy-shadow">
+                  <button onclick="changeQty('${m.id}', -1)" class="px-1">−</button>
+                  <span>${inCart.qty}</span>
+                  <button onclick="changeQty('${m.id}', 1)" class="px-1">+</button>
+                </div>
+              ` : `
+                <button onclick="openCustomizer('${m.id}')" class="w-24 h-9 rounded-lg border border-sw-green/50 bg-white dark:bg-sw-darkCard text-sw-green font-extrabold text-[13px] swiggy-shadow hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition">
+                  ADD
+                </button>
+              `}
+              <span class="text-[9px] text-sw-muted dark:text-zinc-500 mt-1">Customisable</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openCustomizer(id) {
+      activeMenuItem = menuItems.find(m => m.id === id);
+      if (!activeMenuItem) return;
+      document.getElementById('cust-title').textContent = activeMenuItem.name;
+      document.getElementById('cust-sub').textContent = `₹${activeMenuItem.price} • Free Delivery 1–5 km`;
+      document.getElementById('cust-diet-icon').className = activeMenuItem.veg ? 'veg-icon' : 'nonveg-icon';
+      document.getElementById('cust-sides').innerHTML = activeMenuItem.sides.map((s, idx) => `
+        <label class="flex items-center justify-between p-2.5 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg cursor-pointer">
+          <span class="font-semibold text-sw-charcoal dark:text-zinc-200">${s}</span>
+          <input type="checkbox" class="side-chk accent-[#1BA672] w-4 h-4" value="${s}" ${idx === 0 ? 'checked' : ''}>
+        </label>
+      `).join('');
+      document.getElementById('customizer-modal').classList.remove('hidden');
+    }
+
+    function closeCustomizer() { document.getElementById('customizer-modal').classList.add('hidden'); }
+
+    function saveCustomizedItem() {
+      if (!activeMenuItem) return;
+      const parcel = document.querySelector('input[name="parcel"]:checked').value;
+      const sides = Array.from(document.querySelectorAll('.side-chk:checked')).map(c => c.value);
+      const prefs = Array.from(document.querySelectorAll('.pref-chk:checked')).map(c => c.value);
+      const existing = cart.find(c => c.id === activeMenuItem.id);
+      const slotLabel = activeMenuItem.slot ? `${activeMenuItem.slot} Menu • ` : '';
+      const meta = `${slotLabel}${parcel} • ${sides.length ? sides.join(', ') : 'No sides'}${prefs.length ? ' • ' + prefs.join('/') : ''}`;
+      if (existing) { existing.qty++; existing.meta = meta; }
+      else cart.push({ id: activeMenuItem.id, name: activeMenuItem.slot ? `${activeMenuItem.name} (${activeMenuItem.slot})` : activeMenuItem.name, price: activeMenuItem.price, qty: 1, meta, slot: activeMenuItem.slot });
+      if (activeMenuItem.slot) {
+        recordSlotExpense(activeMenuItem.slot, activeMenuItem.price);
+      }
+      const savedSlot = activeMenuItem.slot;
+      activeMenuItem = null;
+      closeCustomizer();
+      renderMenu();
+      if (savedSlot || currentTabName === 'mealslot') renderMealSlotPage();
+      updateCartUI();
+      showToast(`Added to cart (${parcel})`);
+    }
+
+    function changeQty(id, delta) {
+      const idx = cart.findIndex(c => c.id === id);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      renderMenu();
+      updateCartUI();
+    }
+
+    // =========================================================================
+    // TAB 4: DELAY SIMULATION & LIVE TIMER
+    // =========================================================================
+    function toggleDelaySimulation() {
+      delaySimulated = !delaySimulated;
+      const title = document.getElementById('delay-title');
+      const desc = document.getElementById('delay-desc');
+      const btn = document.getElementById('delay-sim-btn');
+      const coupon = document.getElementById('delay-coupon-bar');
+      const icon = document.getElementById('delay-icon');
+      if (delaySimulated) {
+        etaMinutes = 26;
+        title.textContent = 'Proactive Delay Alert (+12 mins)';
+        desc.textContent = 'Light rain & kitchen surge near Guindy Flyover.';
+        btn.textContent = 'Clear Delay';
+        coupon.classList.remove('hidden');
+        icon.className = 'w-7 h-7 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 font-extrabold text-xs';
+        icon.textContent = '!';
+        showToast('Delay detected! ₹40 coupon auto-applied.');
+      } else {
+        etaMinutes = 14;
+        title.textContent = 'On Time • Optimal Route';
+        desc.textContent = 'Live telemetry from kitchen & traffic';
+        btn.textContent = 'Simulate Delay';
+        coupon.classList.add('hidden');
+        icon.className = 'w-7 h-7 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-sw-green flex items-center justify-center shrink-0';
+        icon.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+      }
+    }
+
+    setInterval(() => {
+      dropsData.forEach(d => {
+        if (d.secondsLeft > 0) d.secondsLeft--;
+        const el = document.getElementById(`drop-timer-${d.id}`);
+        if (el) el.textContent = formatMMSS(d.secondsLeft);
+      });
+      if (etaSeconds > 0) etaSeconds--;
+      else if (etaMinutes > 1) { etaMinutes--; etaSeconds = 59; }
+      const etaEl = document.getElementById('track-eta');
+      if (etaEl) etaEl.textContent = `${String(etaMinutes).padStart(2, '0')}:${String(etaSeconds).padStart(2, '0')}`;
+    }, 1000);
+
+    // =========================================================================
+    // TAB 5: AI HELP & CHOOSE-YOUR-REFUND
+    // =========================================================================
+    function sendQuickPrompt(msg) {
+      document.getElementById('chat-input').value = msg;
+      handleChatSend();
+    }
+
+    function appendChat(html, isUser) {
+      const box = document.getElementById('chat-messages');
+      box.innerHTML += `
+        <div class="p-2.5 rounded-2xl max-w-[90%] ${isUser ? 'ml-auto rounded-tr-sm bg-sw-orange text-white font-medium' : 'rounded-tl-sm bg-sw-lightDivider dark:bg-sw-darkBg text-sw-charcoal dark:text-zinc-200'}">
+          ${html}
+        </div>
+      `;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function handleChatSend() {
+      const inp = document.getElementById('chat-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      appendChat(val, true);
+      inp.value = '';
+      const q = val.toLowerCase();
+
+      setTimeout(() => {
+        if (q.includes('missing') || q.includes('chutney') || q.includes('late') || q.includes('cold')) {
+          appendChat(`
+            <div class="space-y-2">
+              <p>Sorry about that! I verified your parcel log. <strong>Choose your instant refund:</strong></p>
+              <button onclick="pickRefund('Instant UPI Refund (₹115 in 2 mins)')" class="w-full text-left p-2 rounded-xl bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder font-bold flex justify-between hover:border-sw-orange">
+                <span>1. Instant UPI Refund</span><span class="text-sw-orange">2 mins</span>
+              </button>
+              <button onclick="pickRefund('Swiggy Money +10% Bonus (₹127)')" class="w-full text-left p-2 rounded-xl bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder font-bold flex justify-between hover:border-sw-green">
+                <span>2. Swiggy Money (+10%)</span><span class="text-sw-green">₹127</span>
+              </button>
+              <button onclick="pickRefund('Free Priority Replacement')" class="w-full text-left p-2 rounded-xl bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder font-bold flex justify-between hover:border-sw-orange">
+                <span>3. Free Priority Replacement</span><span class="text-sw-orange">FREE</span>
+              </button>
+            </div>
+          `, false);
+        } else {
+          appendChat(`
+            <div class="space-y-2">
+              <p class="font-bold text-sw-green">Best match under ₹150 (incl. taxes &amp; delivery):</p>
+              <div class="p-2.5 rounded-xl bg-white dark:bg-sw-darkCard border border-sw-border dark:border-sw-darkBorder flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-extrabold">Paneer Protein Rice Bowl</div>
+                  <div class="text-[10px] text-sw-muted">EatFit • 28g Protein • ₹139</div>
+                </div>
+                <button onclick="quickAddAI()" class="px-2.5 py-1.5 rounded-lg bg-sw-green text-white text-[10px] font-extrabold">ADD</button>
+              </div>
+            </div>
+          `, false);
+        }
+      }, 350);
+    }
+
+    function pickRefund(choice) {
+      appendChat(`✅ Done! <strong>${choice}</strong> initiated immediately.`, false);
+      showToast('Instant resolution applied!');
+    }
+
+    function quickAddAI() {
+      cart.push({ id: 'm4', name: 'Paneer Protein Rice Bowl', price: 139, qty: 1, meta: 'BudgetAI Match • 28g Protein' });
+      updateCartUI();
+      showToast('Added AI pick to cart!');
+    }
+
+    let cbTimer;
+    function requestCallback() {
+      let s = 60;
+      const btn = document.getElementById('helpline-btn');
+      const status = document.getElementById('callback-status');
+      const qEl = document.getElementById('agent-queue-status');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Calling...';
+      }
+      clearInterval(cbTimer);
+      cbTimer = setInterval(() => {
+        s--;
+        if (status) status.textContent = `Priority agent calling your number in ${s}s...`;
+        if (qEl) qEl.textContent = `Callback scheduled • Ringing in ${s}s`;
+        if (s <= 0) {
+          clearInterval(cbTimer);
+          if (status) status.textContent = 'Connected! Call completed.';
+          if (qEl) qEl.textContent = 'Callback completed • Chennai Student Desk';
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '60s Callback';
+          }
+        }
+      }, 1000);
+      showToast('Priority callback scheduled (60s)');
+    }
+
+    // =========================================================================
+    // CART, COUPON VALIDATION & TOAST
+    // =========================================================================
+    function getCartPricing() {
+      const count = cart.reduce((s, i) => s + i.qty, 0);
+      const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const activeTierCoupon = appliedCoupon || (isStudentContext ? null : normalCoupon);
+      const meetsMin = !activeTierCoupon || subtotal >= (activeTierCoupon.minOrder || 0);
+      const discount = activeTierCoupon && meetsMin ? Math.min(activeTierCoupon.discount, subtotal) : 0;
+      const total = Math.max(0, subtotal - discount);
+      return { count, subtotal, discount, total, meetsMin, activeTierCoupon };
+    }
+
+    function syncCouponButtons() {
+      const { subtotal, discount, meetsMin } = getCartPricing();
+      const homeBtn = document.getElementById('home-coupon-btn');
+      const topBtn = document.getElementById('top-coupon-btn');
+      const cartNormalBtn = document.getElementById('cart-normal-coupon-btn');
+      const cartStudentBtn = document.getElementById('cart-student-coupon-btn');
+      const cartTierBadge = document.getElementById('cart-coupon-tier-badge');
+      const cartLabel = document.getElementById('cart-coupon-label');
+      const noteEl = document.getElementById('cart-modal-discount-note');
+
+      const isNormalApplied = appliedCoupon?.tier === 'normal';
+      const isStudentApplied = appliedCoupon?.tier === 'student';
+
+      if (homeBtn) {
+        if (isNormalApplied) {
+          homeBtn.textContent = 'Applied ✓';
+          homeBtn.className = 'px-3 py-1.5 rounded-xl bg-emerald-100 text-sw-green text-[10px] font-extrabold shrink-0';
+        } else {
+          homeBtn.textContent = 'Apply';
+          homeBtn.className = 'px-3 py-1.5 rounded-xl bg-white text-red-600 text-[10px] font-extrabold shrink-0 active:scale-95 transition';
+        }
+      }
+
+      if (topBtn) {
+        if (isStudentApplied) {
+          topBtn.textContent = 'Applied ✓';
+          topBtn.className = 'px-3 py-1.5 rounded-xl bg-emerald-100 text-sw-green text-[10px] font-extrabold shrink-0';
+        } else {
+          topBtn.textContent = 'Apply';
+          topBtn.className = 'px-3 py-1.5 rounded-xl bg-white text-red-600 text-[10px] font-extrabold shrink-0 active:scale-95 transition';
+        }
+      }
+
+      if (cartStudentBtn) {
+        cartStudentBtn.classList.toggle('hidden', !isStudentContext);
+      }
+
+      if (cartNormalBtn) {
+        cartNormalBtn.textContent = isNormalApplied ? 'XMAS40 Applied ✓' : 'Normal XMAS40 (₹40 OFF)';
+        cartNormalBtn.className = isNormalApplied
+          ? 'flex-1 py-1.5 px-2 rounded-lg bg-emerald-100 text-sw-green border border-sw-green/40 font-extrabold text-[10px]'
+          : 'flex-1 py-1.5 px-2 rounded-lg bg-red-600 text-white font-extrabold text-[10px]';
+      }
+
+      if (cartStudentBtn && isStudentContext) {
+        cartStudentBtn.textContent = isStudentApplied ? 'XMAS100 Applied ✓' : 'Student XMAS100 (₹100 OFF)';
+        cartStudentBtn.className = isStudentApplied
+          ? 'flex-1 py-1.5 px-2 rounded-lg bg-emerald-100 text-sw-green border border-sw-green/40 font-extrabold text-[10px]'
+          : 'flex-1 py-1.5 px-2 rounded-lg bg-sw-green text-white font-extrabold text-[10px]';
+      }
+
+      if (appliedCoupon) {
+        const tierLabel = isStudentApplied ? 'Student Tier' : 'Normal Tier';
+        if (cartTierBadge) cartTierBadge.textContent = tierLabel;
+        if (meetsMin) {
+          if (cartLabel) cartLabel.innerHTML = `🎄 <strong>${appliedCoupon.code}</strong> applied • Saving ₹${discount}`;
+          if (noteEl) noteEl.textContent = `Total Payable (${tierLabel} • Saved ₹${discount})`;
+        } else {
+          const needed = Math.max(0, (appliedCoupon.minOrder || XMAS_MIN_ORDER) - subtotal);
+          if (cartLabel) cartLabel.innerHTML = `🎄 Add ₹${needed} more to unlock <strong>${appliedCoupon.code}</strong>`;
+          if (noteEl) noteEl.textContent = `Total Payable (${tierLabel})`;
+        }
+      } else {
+        if (isStudentContext) {
+          if (cartTierBadge) cartTierBadge.textContent = 'Student Eligible';
+          if (cartLabel) cartLabel.innerHTML = `🎄 Student Offer: <strong>XMAS100</strong> (₹100 OFF) or <strong>XMAS40</strong>`;
+        } else {
+          if (cartTierBadge) cartTierBadge.textContent = 'Normal Tier';
+          if (cartLabel) cartLabel.innerHTML = `🎄 Christmas Offer: <strong>XMAS40</strong> (Min ₹${XMAS_MIN_ORDER})`;
+        }
+        if (noteEl) noteEl.textContent = 'Total Payable';
+      }
+    }
+
+    function updateCartUI() {
+      const { count, total, meetsMin, activeTierCoupon } = getCartPricing();
+      const bar = document.getElementById('sticky-cart-bar');
+      bar.classList.toggle('hidden', count === 0);
+      if (count > 0) {
+        const couponTag = activeTierCoupon && meetsMin ? ` • ${activeTierCoupon.code}` : '';
+        document.getElementById('sticky-cart-count').textContent = `${count} ITEM${count > 1 ? 'S' : ''}${couponTag}`;
+        document.getElementById('sticky-cart-total').textContent = `₹${total} • ${mealPassActive ? 'Pass ₹0 Fee' : 'Free 1–5km'}`;
+      }
+      syncCouponButtons();
+    }
+
+    function openFestivalCouponModal() {
+      if (!isStudentContext) {
+        showToast('Student Christmas Offer is only available inside Student Hub.');
+        return;
+      }
+      document.getElementById('festival-coupon-modal').classList.remove('hidden');
+    }
+
+    function closeFestivalCouponModal() {
+      document.getElementById('festival-coupon-modal').classList.add('hidden');
+      try { localStorage.setItem('swiggy_xmas_popup_seen', '1'); } catch (e) {}
+    }
+
+    function applyNormalFestivalCoupon(code = 'XMAS40', discount = 40) {
+      appliedCoupon = { code, discount, minOrder: XMAS_MIN_ORDER, tier: 'normal' };
+      const { subtotal, meetsMin } = getCartPricing();
+      updateCartUI();
+      if (!document.getElementById('cart-modal').classList.contains('hidden')) {
+        renderCartModal();
+      }
+      if (subtotal > 0 && !meetsMin) {
+        showToast(`🎄 ${code} saved! Add ₹${XMAS_MIN_ORDER - subtotal} more for ₹${discount} OFF.`);
+      } else {
+        showToast(`🎄 Normal offer ${code} applied! Save ₹${discount}.`);
+      }
+    }
+
+    function applyStudentFestivalCoupon(code = 'XMAS100', discount = 100) {
+      appliedCoupon = { code, discount, minOrder: XMAS_MIN_ORDER, tier: 'student' };
+      const { subtotal, meetsMin } = getCartPricing();
+      updateCartUI();
+      if (!document.getElementById('cart-modal').classList.contains('hidden')) {
+        renderCartModal();
+      }
+      if (subtotal > 0 && !meetsMin) {
+        showToast(`🎄 Student ${code} saved! Add ₹${XMAS_MIN_ORDER - subtotal} more for ₹${discount} OFF.`);
+      } else {
+        showToast(`🎄 Student offer ${code} applied! Save ₹${discount}.`);
+      }
+    }
+
+    function applyFestivalCoupon(code, discount) {
+      if (code === 'XMAS100') {
+        applyStudentFestivalCoupon(code, discount);
+      } else {
+        applyNormalFestivalCoupon(code, discount);
+      }
+    }
+
+    function openCartModal() {
+      renderCartModal();
+      document.getElementById('cart-modal').classList.remove('hidden');
+    }
+
+    function renderCartModal() {
+      const list = document.getElementById('cart-items-list');
+      if (cart.length === 0) {
+        list.innerHTML = `<div class="py-8 text-center text-sw-muted dark:text-zinc-400 font-semibold">Your cart is empty.</div>`;
+        document.getElementById('cart-modal-total').textContent = '₹0';
+        syncCouponButtons();
+        return;
+      }
+      list.innerHTML = cart.map((i, idx) => `
+        <div class="p-2.5 rounded-xl bg-sw-lightDivider dark:bg-sw-darkBg flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-sw-charcoal dark:text-white truncate">${i.name}</div>
+            <div class="text-[10px] text-sw-muted dark:text-zinc-400 truncate">${i.meta || ''}</div>
+            <div class="text-[11px] font-extrabold text-sw-orange mt-0.5">₹${i.price * i.qty}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <div class="h-8 rounded-lg border border-sw-green/50 bg-white dark:bg-sw-darkCard flex items-center text-sw-green font-extrabold text-[13px]">
+              <button onclick="updateCartItemQty(${idx}, -1)" class="px-2 py-1 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-l-lg" aria-label="Decrease quantity">−</button>
+              <span class="px-1.5 text-[12px] text-sw-charcoal dark:text-white">${i.qty}</span>
+              <button onclick="updateCartItemQty(${idx}, 1)" class="px-2 py-1 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-r-lg" aria-label="Increase quantity">+</button>
+            </div>
+            <button onclick="removeCartItem(${idx})" class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-500/15 text-sw-nonveg flex items-center justify-center hover:bg-rose-100 dark:hover:bg-rose-500/25 transition" aria-label="Remove item" title="Remove item">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      const { total } = getCartPricing();
+      document.getElementById('cart-modal-total').textContent = `₹${total}`;
+      syncCouponButtons();
+    }
+
+    function updateCartItemQty(idx, delta) {
+      if (!cart[idx]) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) {
+        const removed = cart.splice(idx, 1)[0];
+        showToast(`Removed ${removed.name}`);
+      }
+      updateCartUI();
+      renderMenu();
+      renderCartModal();
+      if (cart.length === 0) closeCartModal();
+    }
+
+    function removeCartItem(idx) {
+      if (!cart[idx]) return;
+      const removed = cart.splice(idx, 1)[0];
+      updateCartUI();
+      renderMenu();
+      renderCartModal();
+      showToast(`Removed ${removed.name}`);
+      if (cart.length === 0) closeCartModal();
+    }
+
+    function closeCartModal() { document.getElementById('cart-modal').classList.add('hidden'); }
+
+    function placeOrder() {
+      if (cart.length === 0) {
+        showToast('Your cart is empty!');
+        return;
+      }
+      cart = [];
+      updateCartUI();
+      renderMenu();
+      closeCartModal();
+      switchTab('track');
+      showToast('Order placed via Swiggy MCP! Live tracking active.');
+    }
+
+    let toastT;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastT);
+      toastT = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCategories();
+      renderDrops();
+      renderTieUps();
+      renderInstamart();
+      renderStudentSection();
+      renderMenu();
+      renderSplitDineAll();
+      renderDisputes();
+      updateCopilotContextBadge();
+      syncCouponButtons();
+    });
+  </script>
+</body>
+</html>
